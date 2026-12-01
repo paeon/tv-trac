@@ -35,6 +35,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - Detects `S01E01`, `s01e01`, and `1x01` filename patterns.
 - Video extensions: `.mkv` `.mp4` `.avi` `.m4v` `.mov` `.wmv` `.flv` `.webm`.
 - Reads `tvshow.nfo` / `movie.nfo` files when present to get exact titles and TheTVDB/TMDB IDs (useful for ambiguous names).
+- **Fix Titles** — checks for folders missing the year and can rename them on disk (e.g. `Citadel` → `Citadel (2023)`), keeping stored file paths in sync. Run from the header button.
 - Items removed from disk are **soft-deleted** — hidden from listings but kept in the database so history isn't lost.
 
 ### Metadata enrichment
@@ -373,6 +374,13 @@ docker compose logs -f tvtrac
 | `POST` | `/api/scan` | Scan TV (`?persist=false` for dry-run) |
 | `GET` | `/api/scan/check-missing?store=true` | Check TV for missing seasons/episodes |
 | `GET` | `/api/episodes/recent?limit=50&order=desc&exclude_watched=false` | Recently aired episodes |
+
+### Titles (rename folders)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/titles/check` | Dry-run: list show/movie folders missing their year |
+| `POST` | `/api/titles/rename` | Rename those folders on disk and update stored paths |
 
 ### TheTVDB debug
 
