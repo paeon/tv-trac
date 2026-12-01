@@ -106,6 +106,14 @@
             button:hover {
                 opacity: 0.85;
             }
+            .header-btn {
+                transition: background 0.15s ease, border-color 0.15s ease;
+            }
+            .header-btn:hover {
+                background: var(--border) !important;
+                border-color: var(--accent) !important;
+                opacity: 1;
+            }
             .filter-bar {
                 display: flex;
                 gap: 0.5rem;
@@ -470,6 +478,7 @@
                 <button
                     id="scan-btn"
                     onclick="scanMedia()"
+                    title="Scan TV and movie libraries"
                     style="
                         background: var(--accent);
                         color: #fff;
@@ -488,7 +497,9 @@
                     🔍 Scan
                 </button>
                 <button
+                    class="header-btn"
                     onclick="checkMissing()"
+                    title="Check TheTVDB for missing seasons and episodes"
                     style="
                         background: var(--surface);
                         color: var(--text);
@@ -507,7 +518,9 @@
                     ⚠️ Check Missing
                 </button>
                 <button
+                    class="header-btn"
                     onclick="fixTitles()"
+                    title="Rename folders to include the missing year"
                     style="
                         background: var(--surface);
                         color: var(--text);
@@ -545,11 +558,13 @@
                             type="text"
                             id="shows-search"
                             placeholder="Search shows..."
+                            title="Search shows"
                             oninput="applyShowFilters()"
                         />
                         <button
                             class="search-clear"
                             id="shows-search-clear"
+                            title="Clear search"
                             onclick="clearShowSearch()"
                         >
                             ✕
@@ -559,6 +574,7 @@
                         class="filter-btn active"
                         data-filter="all"
                         onclick="setShowFilter('all', this)"
+                        title="Show all shows"
                     >
                         All <span class="filter-count"></span>
                     </button>
@@ -566,6 +582,7 @@
                         class="filter-btn"
                         data-filter="watched"
                         onclick="setShowFilter('watched', this)"
+                        title="Show watched shows"
                     >
                         ✓ Watched <span class="filter-count"></span>
                     </button>
@@ -573,6 +590,7 @@
                         class="filter-btn"
                         data-filter="partial"
                         onclick="setShowFilter('partial', this)"
+                        title="Show partially watched shows"
                     >
                         ◐ Partial <span class="filter-count"></span>
                     </button>
@@ -580,6 +598,7 @@
                         class="filter-btn"
                         data-filter="unwatched"
                         onclick="setShowFilter('unwatched', this)"
+                        title="Show unwatched shows"
                     >
                         ○ Unwatched <span class="filter-count"></span>
                     </button>
@@ -587,6 +606,7 @@
                         class="filter-btn"
                         data-filter="hidden"
                         onclick="setShowFilter('hidden', this)"
+                        title="Show hidden shows"
                     >
                         ⊘ Hidden <span class="filter-count"></span>
                     </button>
@@ -594,6 +614,7 @@
                         class="filter-btn"
                         data-filter="watchlist"
                         onclick="setShowFilter('watchlist', this)"
+                        title="Show shows on watchlist"
                     >
                         ★ Watchlist <span class="filter-count"></span>
                     </button>
@@ -601,6 +622,7 @@
                         class="filter-btn"
                         data-filter="ended"
                         onclick="setShowFilter('ended', this)"
+                        title="Show ended shows"
                     >
                         ◼ Ended <span class="filter-count"></span>
                     </button>
@@ -608,11 +630,13 @@
                         class="filter-btn"
                         data-filter="continuing"
                         onclick="setShowFilter('continuing', this)"
+                        title="Show continuing shows"
                     >
                         ▶ Continuing <span class="filter-count"></span>
                     </button>
                     <select
                         id="shows-sort"
+                        title="Sort shows"
                         class="filter-select"
                         onchange="onFilterSelectChange('shows')"
                         style="margin-left: auto"
@@ -627,6 +651,7 @@
                     </select>
                     <select
                         id="shows-date-filter"
+                        title="Filter by date added"
                         class="filter-select"
                         onchange="onFilterSelectChange('shows')"
                     >
@@ -641,6 +666,7 @@
                     </select>
                     <select
                         id="shows-aired-filter"
+                        title="Filter by first aired"
                         class="filter-select"
                         onchange="onFilterSelectChange('shows')"
                     >
@@ -659,6 +685,7 @@
                     </select>
                     <select
                         id="shows-rating-filter"
+                        title="Filter by rating"
                         class="filter-select"
                         onchange="onFilterSelectChange('shows')"
                     >
@@ -671,18 +698,20 @@
                     </select>
                     <select
                         id="shows-group-filter"
+                        title="Filter by group"
                         class="filter-select"
                         onchange="onGroupFilterChange('shows')"
                     >
                         <option value="">All Groups</option>
                     </select>
-                    <button class="filter-btn" onclick="clearAllFilters()">
+                    <button class="filter-btn" title="Clear all filters" onclick="clearAllFilters()">
                         ✕ Clear All
                     </button>
                     <button
                         class="filter-btn"
                         onclick="toggleShowView()"
                         id="show-view-toggle"
+                        title="Toggle grid/list view"
                     >
                         ☰ List
                     </button>
@@ -717,11 +746,13 @@
                             type="text"
                             id="movies-search"
                             placeholder="Search movies..."
+                            title="Search movies"
                             oninput="applyMovieFilters()"
                         />
                         <button
                             class="search-clear"
                             id="movies-search-clear"
+                            title="Clear search"
                             onclick="clearMovieSearch()"
                         >
                             ✕
@@ -731,6 +762,7 @@
                         class="filter-btn active"
                         data-filter="all"
                         onclick="setMovieFilter('all', this)"
+                        title="Show all movies"
                     >
                         All <span class="filter-count"></span>
                     </button>
@@ -738,6 +770,7 @@
                         class="filter-btn"
                         data-filter="watched"
                         onclick="setMovieFilter('watched', this)"
+                        title="Show watched movies"
                     >
                         ✓ Watched <span class="filter-count"></span>
                     </button>
@@ -745,6 +778,7 @@
                         class="filter-btn"
                         data-filter="unwatched"
                         onclick="setMovieFilter('unwatched', this)"
+                        title="Show unwatched movies"
                     >
                         ○ Unwatched <span class="filter-count"></span>
                     </button>
@@ -752,11 +786,13 @@
                         class="filter-btn"
                         data-filter="watchlist"
                         onclick="setMovieFilter('watchlist', this)"
+                        title="Show movies on watchlist"
                     >
                         ★ Watchlist <span class="filter-count"></span>
                     </button>
                     <select
                         id="movies-sort"
+                        title="Sort movies"
                         class="filter-select"
                         onchange="onFilterSelectChange('movies')"
                         style="margin-left: auto"
@@ -771,6 +807,7 @@
                     </select>
                     <select
                         id="movies-aired-filter"
+                        title="Filter by release date"
                         class="filter-select"
                         onchange="onFilterSelectChange('movies')"
                     >
@@ -789,6 +826,7 @@
                     </select>
                     <select
                         id="movies-rating-filter"
+                        title="Filter by rating"
                         class="filter-select"
                         onchange="onFilterSelectChange('movies')"
                     >
@@ -801,18 +839,20 @@
                     </select>
                     <select
                         id="movies-group-filter"
+                        title="Filter by group"
                         class="filter-select"
                         onchange="onGroupFilterChange('movies')"
                     >
                         <option value="">All Groups</option>
                     </select>
-                    <button class="filter-btn" onclick="clearAllMovieFilters()">
+                    <button class="filter-btn" title="Clear all filters" onclick="clearAllMovieFilters()">
                         ✕ Clear All
                     </button>
                     <button
                         class="filter-btn"
                         onclick="toggleMovieView()"
                         id="movie-view-toggle"
+                        title="Toggle grid/list view"
                     >
                         ☰ List
                     </button>
@@ -2421,6 +2461,11 @@
                     });
             }
 
+            function switchToShowsPage() {
+                var showsLink = document.querySelector("nav a");
+                if (showsLink) showPage("shows", showsLink);
+            }
+
             async function scanMedia() {
                 setScanEnabled(false);
                 resetShowFilter();
@@ -2572,10 +2617,10 @@
 
             // ── CHECK MISSING ────────────────────────────────────────────────
             async function checkMissing() {
-                resetShowFilter();
-                // Force list view so the results render correctly (grid layout breaks them)
-                showViewMode = "list";
-                document.getElementById("show-view-toggle").textContent = "▦ Grid";
+                switchToShowsPage();
+                showViewMode = "grid";
+                document.getElementById("show-view-toggle").textContent = "☰ List";
+                clearAllFilters();
                 var el = document.getElementById("shows-list");
                 el.className = "";
 
@@ -2646,9 +2691,10 @@
 
             // ── FIX TITLES ────────────────────────────────────────────────
             async function fixTitles() {
-                resetShowFilter();
-                showViewMode = "list";
-                document.getElementById("show-view-toggle").textContent = "▦ Grid";
+                switchToShowsPage();
+                showViewMode = "grid";
+                document.getElementById("show-view-toggle").textContent = "☰ List";
+                clearAllFilters();
                 var el = document.getElementById("shows-list");
                 el.className = "";
                 el.innerHTML =
