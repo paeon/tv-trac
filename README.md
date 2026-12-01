@@ -35,6 +35,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - Detects `S01E01`, `s01e01`, and `1x01` filename patterns.
 - Video extensions: `.mkv` `.mp4` `.avi` `.m4v` `.mov` `.wmv` `.flv` `.webm`.
 - Reads `tvshow.nfo` / `movie.nfo` files when present to get exact titles and TheTVDB/TMDB IDs (useful for ambiguous names).
+- Skips leftover download-client folders (scene/release names like `Show.Name.S01E01.1080p-GROUP`, and movie folders with no video file) so SABnzbd/nzbget leftovers aren't imported as shows/movies. Toggle with `SKIP_RELEASE_FOLDERS`.
 - Items removed from disk are **soft-deleted** — hidden from listings but kept in the database so history isn't lost.
 
 ### Metadata enrichment
@@ -146,6 +147,7 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `APP_HOST` | No | `0.0.0.0` | Bind address |
 | `APP_PORT` | No | `8000` | Bind port |
 | `LOG_LEVEL` | No | `INFO` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| `SKIP_RELEASE_FOLDERS` | No | `true` | Skip scene/release-named download folders (and movie folders with no video) during scanning |
 
 > **Note:** `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` are used only by Docker Compose for the volume mounts. Inside the container the media is always at `/media/tv` and `/media/movies` (see `MEDIA_ROOT` / `MEDIA_ROOT_MOVIES`).
 

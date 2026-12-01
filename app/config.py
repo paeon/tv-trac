@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     media_root: str = "/media/tv"
     media_root_movies: str = "/media/movies"
 
+    # Scanner behaviour
+    skip_release_folders: bool = True
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./data/tvtrac.db"
 

@@ -25,6 +25,7 @@ from pathlib import Path
 from app.config import settings
 from app.services.images import find_local_poster, find_local_thumbnail
 from app.services.nfo import find_nfo
+from app.services.release_detect import looks_like_release_folder
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,10 @@ def scan_media_root() -> dict[str, ScannedShow]:
 
     for show_dir in sorted(root.iterdir()):
         if not show_dir.is_dir():
+            continue
+
+        if settings.skip_release_folders and looks_like_release_folder(show_dir.name):
+            logger.info("Skipping release/download folder: %s", show_dir)
             continue
 
         show = ScannedShow(title=show_dir.name, folder_path=str(show_dir))

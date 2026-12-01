@@ -24,6 +24,10 @@ from pathlib import Path
 from app.config import settings
 from app.services.images import find_local_poster
 from app.services.nfo import find_nfo
+from app.services.release_detect import (
+    has_download_artifacts,
+    looks_like_release_folder,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +63,10 @@ def scan_movie_root() -> list[ScannedMovie]:
         if not movie_dir.is_dir():
             continue
 
+        if settings.skip_release_folders and looks_like_release_folder(movie_dir.name):
+            logger.info("Skipping release/download folder: %s", movie_dir)
+            continue
+
         movie = ScannedMovie(title=movie_dir.name, folder_path=str(movie_dir))
 
         # Check for local poster artwork
@@ -77,13 +85,26 @@ def scan_movie_root() -> list[ScannedMovie]:
                 movie.tvdb_id = nfo.tvdb_id
 
         # Find the first video file
+        found_video = False
         for f in sorted(movie_dir.iterdir()):
             if f.is_file() and f.suffix.lower() in VIDEO_EXTENSIONS:
                 movie.file_path = str(f)
                 movie.filename = f.name
+                found_video = True
                 break
 
-        # Include even if no video file found (might be empty or non-video)
+        # A real movie folder must contain a video; otherwise it's likely an
+        # incomplete download or a leftover folder.
+        if not found_video:
+            if has_download_artifacts(movie_dir):
+                logger.info(
+                    "Skipping movie folder with download artifacts and no video: %s",
+                    movie_dir,
+                )
+            else:
+                logger.info("Skipping movie folder with no video file: %s", movie_dir)
+            continue
+
         movies.append(movie)
 
     logger.info("Scanned %d movies from %s", len(movies), root)
