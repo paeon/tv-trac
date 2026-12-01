@@ -2,6 +2,9 @@ services:
   tvtrac:
     build: .
     container_name: tvtrac
+    # Run as the host user that owns the media libraries (so the app can
+    # rename folders for the "Fix Titles" feature). Adjust to your UID/GID.
+    user: "1000:1000"
     ports:
       - "8000:8000"
     env_file:
@@ -12,6 +15,6 @@ services:
       - MEDIA_ROOT_MOVIES=/media/movies
     volumes:
       - ./data:/app/data
-      - ${MEDIA_HOST_TV_PATH:-/media/tv}:/media/tv:ro
-      - ${MEDIA_HOST_MOVIES_PATH:-/media/movies}:/media/movies:ro
+      - ${MEDIA_HOST_TV_PATH:-/media/tv}:/media/tv
+      - ${MEDIA_HOST_MOVIES_PATH:-/media/movies}:/media/movies
     restart: unless-stopped

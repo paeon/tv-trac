@@ -36,6 +36,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - Video extensions: `.mkv` `.mp4` `.avi` `.m4v` `.mov` `.wmv` `.flv` `.webm`.
 - Reads `tvshow.nfo` / `movie.nfo` files when present to get exact titles and TheTVDB/TMDB IDs (useful for ambiguous names).
 - Skips leftover download-client folders (scene/release names like `Show.Name.S01E01.1080p-GROUP`, and movie folders with no video file) so SABnzbd/nzbget leftovers aren't imported as shows/movies. Toggle with `SKIP_RELEASE_FOLDERS`.
+- **Fix Titles** — checks for folders missing the year and can rename them on disk (e.g. `Citadel` → `Citadel (2023)`), keeping stored file paths in sync. Run from the header button.
 - Items removed from disk are **soft-deleted** — hidden from listings but kept in the database so history isn't lost.
 
 ### Metadata enrichment
@@ -148,6 +149,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `APP_PORT` | No | `8000` | Bind port |
 | `LOG_LEVEL` | No | `INFO` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `SKIP_RELEASE_FOLDERS` | No | `true` | Skip scene/release-named download folders (and movie folders with no video) during scanning |
+
+> **Permissions for folder renaming:** `docker-compose.yml` mounts the media libraries read-write and runs the container as `user: "1000:1000"` so the **Fix Titles** feature can rename folders. Make sure this UID/GID matches the owner of your media directories (run `id` on the host). If your media is owned by a different user, change the `user:` line to match, and ensure the `data/` folder is writable by that user (`sudo chown -R <uid>:<gid> data/`).
 
 > **Note:** `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` are used only by Docker Compose for the volume mounts. Inside the container the media is always at `/media/tv` and `/media/movies` (see `MEDIA_ROOT` / `MEDIA_ROOT_MOVIES`).
 
@@ -375,6 +378,13 @@ docker compose logs -f tvtrac
 | `POST` | `/api/scan` | Scan TV (`?persist=false` for dry-run) |
 | `GET` | `/api/scan/check-missing?store=true` | Check TV for missing seasons/episodes |
 | `GET` | `/api/episodes/recent?limit=50&order=desc&exclude_watched=false` | Recently aired episodes |
+
+### Titles (rename folders)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/titles/check` | Dry-run: list show/movie folders missing their year |
+| `POST` | `/api/titles/rename` | Rename those folders on disk and update stored paths |
 
 ### TheTVDB debug
 

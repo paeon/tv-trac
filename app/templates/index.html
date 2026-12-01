@@ -506,6 +506,25 @@
                 >
                     ⚠️ Check Missing
                 </button>
+                <button
+                    onclick="fixTitles()"
+                    style="
+                        background: var(--surface);
+                        color: var(--text);
+                        border: 1px solid var(--border);
+                        height: 2.1rem;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0 0.8rem;
+                        border-radius: 6px;
+                        font-size: 0.85rem;
+                        cursor: pointer;
+                        line-height: 1;
+                    "
+                >
+                    🏷 Fix Titles
+                </button>
             </div>
         </header>
         <nav>
@@ -2620,6 +2639,94 @@
                     clearInterval(timer);
                     el.innerHTML =
                         '<p class="error">Check failed: ' +
+                        escapeHtml(e.message) +
+                        "</p>";
+                }
+            }
+
+            // ── FIX TITLES ────────────────────────────────────────────────
+            async function fixTitles() {
+                resetShowFilter();
+                showViewMode = "list";
+                document.getElementById("show-view-toggle").textContent = "▦ Grid";
+                var el = document.getElementById("shows-list");
+                el.className = "";
+                el.innerHTML =
+                    '<p class="loading">Checking folder names for missing years...</p>';
+                try {
+                    var data = await apiFetch("/api/titles/check");
+                    if (data.count === 0) {
+                        el.innerHTML =
+                            '<p style="color:var(--text-muted);">All show/movie folders already include the year ✓</p>';
+                        return;
+                    }
+                    var html =
+                        '<p style="margin-bottom:0.75rem;"><strong>' +
+                        data.count +
+                        '</strong> folder(s) are missing the year:</p>';
+                    data.items.forEach(function (item) {
+                        html +=
+                            '<div class="card" style="padding:0.75rem;margin-bottom:0.5rem;"><strong>' +
+                            escapeHtml(item.title) +
+                            "</strong> <span style=\"color:var(--text-muted);\">(" +
+                            (item.kind === "show" ? "show" : "movie") +
+                            ')</span><br><span style="color:var(--text-muted);">' +
+                            escapeHtml(item.from) +
+                            '</span> → <span style="color:var(--accent);font-weight:700;">' +
+                            escapeHtml(item.to) +
+                            "</span></div>";
+                    });
+                    html +=
+                        '<button onclick="applyTitleRenames()" style="background:var(--accent);color:#fff;border:none;padding:0.4rem 1rem;border-radius:4px;font-size:0.85rem;cursor:pointer;">Rename ' +
+                        data.count +
+                        ' folder(s)</button> ' +
+                        '<button onclick="fetchShows();fetchMovies()" style="background:var(--border);color:var(--text);border:none;padding:0.4rem 1rem;border-radius:4px;font-size:0.85rem;cursor:pointer;">Cancel</button>';
+                    el.innerHTML = html;
+                } catch (e) {
+                    el.innerHTML =
+                        '<p class="error">Check failed: ' +
+                        escapeHtml(e.message) +
+                        "</p>";
+                }
+            }
+
+            async function applyTitleRenames() {
+                var el = document.getElementById("shows-list");
+                el.innerHTML = '<p class="loading">Renaming folders...</p>';
+                try {
+                    var data = await apiFetch("/api/titles/rename", {
+                        method: "POST",
+                    });
+                    var html =
+                        '<p style="margin-bottom:0.75rem;"><strong>' +
+                        data.renamed.length +
+                        '</strong> renamed, <strong style="color:var(--accent);">' +
+                        data.errors.length +
+                        "</strong> failed.</p>";
+                    data.renamed.forEach(function (r) {
+                        html +=
+                            '<div class="card" style="padding:0.75rem;margin-bottom:0.5rem;"><strong>' +
+                            escapeHtml(r.title) +
+                            '</strong><br><span style="color:var(--text-muted);">' +
+                            escapeHtml(r.from) +
+                            '</span> → <span style="color:var(--accent);font-weight:700;">' +
+                            escapeHtml(r.to) +
+                            "</span></div>";
+                    });
+                    data.errors.forEach(function (r) {
+                        html +=
+                            '<div class="card" style="padding:0.75rem;margin-bottom:0.5rem;border-color:var(--accent);"><strong>' +
+                            escapeHtml(r.title) +
+                            '</strong> — <span style="color:var(--accent);">' +
+                            escapeHtml(r.error) +
+                            "</span></div>";
+                    });
+                    html +=
+                        '<button onclick="fetchShows();fetchMovies()" style="background:var(--accent);color:#fff;border:none;padding:0.4rem 1rem;border-radius:4px;font-size:0.85rem;cursor:pointer;">Refresh</button>';
+                    el.innerHTML = html;
+                } catch (e) {
+                    el.innerHTML =
+                        '<p class="error">Rename failed: ' +
                         escapeHtml(e.message) +
                         "</p>";
                 }
