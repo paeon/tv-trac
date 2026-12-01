@@ -148,6 +148,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `APP_PORT` | No | `8000` | Bind port |
 | `LOG_LEVEL` | No | `INFO` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
+> **Permissions for folder renaming:** `docker-compose.yml` mounts the media libraries read-write and runs the container as `user: "1000:1000"` so the **Fix Titles** feature can rename folders. Make sure this UID/GID matches the owner of your media directories (run `id` on the host). If your media is owned by a different user, change the `user:` line to match, and ensure the `data/` folder is writable by that user (`sudo chown -R <uid>:<gid> data/`).
+
 > **Note:** `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` are used only by Docker Compose for the volume mounts. Inside the container the media is always at `/media/tv` and `/media/movies` (see `MEDIA_ROOT` / `MEDIA_ROOT_MOVIES`).
 
 ---
