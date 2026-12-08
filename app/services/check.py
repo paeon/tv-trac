@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.show import Episode, Season, Show
+from app.services import scan_progress
 from app.services.tvdb import tvdb
 
 logger = logging.getLogger(__name__)
@@ -41,8 +42,12 @@ async def check_missing(
     if not tvdb_available:
         return {"status": "offline", "message": "TheTVDB is unreachable", "shows": []}
 
+    scan_progress.begin("check", len(shows))
+
     report = []
     for show in shows:
+        scan_progress.set_current(show.title)
+        scan_progress.increment()
         if not show.tvdb_id:
             if store:
                 show.missing_count = 0
@@ -78,6 +83,8 @@ async def check_missing(
 
     if store:
         await db.commit()
+
+    scan_progress.finish()
 
     return {"status": "ok", "shows": report}
 
@@ -126,6 +133,7 @@ async def _check_one_show(db: AsyncSession, show: Show) -> dict[str, Any]:
         if season_num == 0:
             continue
 
+        scan_progress.set_detail(f"Season {season_num}")
         tvdb_season_id = tvdb_seasons[season_num]
         season_ext = await tvdb.get_season_extended(tvdb_season_id)
         tvdb_episodes = season_ext.get("episodes") or []

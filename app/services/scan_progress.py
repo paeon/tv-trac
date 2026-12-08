@@ -36,6 +36,10 @@ def increment(detail: str = "") -> None:
         _state["detail"] = detail
 
 
+def set_detail(detail: str) -> None:
+    _state["detail"] = detail
+
+
 def finish() -> None:
     _state.update(active=False, phase="idle", current="", detail="")
 

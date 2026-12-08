@@ -2655,7 +2655,9 @@
                 var el = document.getElementById("shows-list");
                 el.className = "";
 
-                // Count-up timer so the user can see the check is still running
+                var checkAbort = new AbortController();
+
+                // Count-up timer
                 var seconds = 0;
                 var timerEl = document.createElement("p");
                 timerEl.style.color = "var(--accent)";
@@ -2666,12 +2668,76 @@
                     timerEl.textContent = "Elapsed: " + seconds + "s";
                 }, 1000);
 
-                el.innerHTML =
+                // Live progress line
+                var progressEl = document.createElement("p");
+                progressEl.style.color = "var(--accent)";
+                progressEl.style.fontSize = "0.9rem";
+                progressEl.style.marginTop = "0.25rem";
+
+                var cancelBtn = document.createElement("button");
+                cancelBtn.textContent = "✕ Cancel check";
+                cancelBtn.style.background = "var(--border)";
+                cancelBtn.style.color = "var(--text)";
+                cancelBtn.style.border = "1px solid var(--border)";
+                cancelBtn.style.borderRadius = "4px";
+                cancelBtn.style.padding = "0.3rem 0.7rem";
+                cancelBtn.style.fontSize = "0.75rem";
+                cancelBtn.style.cursor = "pointer";
+                cancelBtn.style.marginTop = "0.25rem";
+                cancelBtn.onclick = function () {
+                    checkAbort.abort();
+                };
+
+                el.innerHTML = "";
+                var statusEl = document.createElement("div");
+                statusEl.innerHTML =
                     '<p class="loading">Checking TheTVDB for missing episodes...</p>';
+                el.appendChild(statusEl);
+                el.appendChild(progressEl);
                 el.appendChild(timerEl);
+                el.appendChild(cancelBtn);
+
+                var progressTimer = setInterval(async function () {
+                    try {
+                        var resp = await fetch("/api/scan/progress");
+                        if (!resp.ok) return;
+                        var p = await resp.json();
+                        if (!p || !p.active) {
+                            progressEl.textContent = "";
+                            return;
+                        }
+                        var label =
+                            p.phase === "check"
+                                ? "Checking"
+                                : p.phase === "movies"
+                                ? "Movies"
+                                : "Shows";
+                        var pct =
+                            p.total > 0
+                                ? Math.round((p.done / p.total) * 100)
+                                : 0;
+                        var text =
+                            label +
+                            " " +
+                            p.done +
+                            "/" +
+                            p.total +
+                            " (" +
+                            pct +
+                            "%)";
+                        if (p.current) text += " — " + p.current;
+                        if (p.detail) text += " · " + p.detail;
+                        progressEl.textContent = text;
+                    } catch (e) {}
+                }, 500);
+
                 try {
-                    var data = await apiFetch("/api/scan/check-missing?store=true");
+                    var data = await apiFetch(
+                        "/api/scan/check-missing?store=true",
+                        { signal: checkAbort.signal },
+                    );
                     clearInterval(timer);
+                    clearInterval(progressTimer);
                     if (data.status === "offline") {
                         el.innerHTML =
                             '<p class="error">' +
@@ -2713,10 +2779,17 @@
                     el.innerHTML = html;
                 } catch (e) {
                     clearInterval(timer);
-                    el.innerHTML =
-                        '<p class="error">Check failed: ' +
-                        escapeHtml(e.message) +
-                        "</p>";
+                    clearInterval(progressTimer);
+                    if (checkAbort.signal.aborted) {
+                        el.innerHTML =
+                            '<p class="error">Check cancelled.</p>' +
+                            '<button onclick="fetchShows()" style="background:var(--accent);color:#fff;border:none;padding:0.35rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">Refresh list</button>';
+                    } else {
+                        el.innerHTML =
+                            '<p class="error">Check failed: ' +
+                            escapeHtml(e.message) +
+                            "</p>";
+                    }
                 }
             }
 
