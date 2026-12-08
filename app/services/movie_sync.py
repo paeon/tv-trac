@@ -31,18 +31,16 @@ async def sync_movies(db: AsyncSession) -> dict[str, Any]:
     scan_progress.begin("movies", len(scanned))
 
     results = []
-    done = 0
     for sm in scanned:
         logger.info("Syncing movie %r", sm.title)
-        scan_progress.update(sm.title, done)
+        scan_progress.set_current(sm.title)
+        scan_progress.increment()
         try:
             r = await _sync_one_movie(db, sm)
             results.append(r)
         except Exception as exc:
             logger.exception("Failed to sync movie %r: %s", sm.title, exc)
             results.append({"title": sm.title, "status": "error", "error": str(exc)})
-        done += 1
-        scan_progress.update(sm.title, done)
 
     scan_progress.finish()
 

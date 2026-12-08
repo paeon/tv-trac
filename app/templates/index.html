@@ -2533,6 +2533,7 @@
                     var text =
                         label + " " + p.done + "/" + p.total + " (" + pct + "%)";
                     if (p.current) text += " — " + p.current;
+                    if (p.detail) text += " · " + p.detail;
                     progressEl.textContent = text;
                 }
 

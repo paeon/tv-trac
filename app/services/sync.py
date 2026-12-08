@@ -88,7 +88,8 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
             "shows": [],
         }
 
-    scan_progress.begin("shows", len(scanned))
+    total_seasons = sum(len(s.seasons) for s in scanned.values())
+    scan_progress.begin("shows", len(scanned) + total_seasons)
 
     # Pre-flight check — if TVDB is down, skip it for all shows
     tvdb_available = False
@@ -99,18 +100,16 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
         logger.warning("TVDB is unreachable — proceeding with local data only")
 
     results = []
-    done = 0
     for title, scanned_show in sorted(scanned.items()):
         logger.info("Syncing show %r", title)
-        scan_progress.update(title, done)
+        scan_progress.set_current(title)
+        scan_progress.increment()
         try:
             show_result = await _sync_one_show(db, title, scanned_show, tvdb_available)
             results.append(show_result)
         except Exception as exc:
             logger.exception("Failed to sync show %r: %s", title, exc)
             results.append({"title": title, "status": "error", "error": str(exc)})
-        done += 1
-        scan_progress.update(title, done)
 
     created = sum(1 for r in results if r.get("status") == "created")
     updated = sum(1 for r in results if r.get("status") == "updated")
@@ -133,7 +132,7 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
     # ── Re-check missing episodes for changed shows only ───────────────
     # Newly-created or updated shows need their missing counts recomputed;
     # skipped (unchanged) shows keep their existing data so scans stay fast.
-    scan_progress.update("Checking missing episodes...", len(results))
+    scan_progress.set_current("Checking missing episodes...")
     changed_ids = [
         r["show_id"]
         for r in results
@@ -179,6 +178,10 @@ async def _sync_one_show(
     existing_show = existing.scalar_one_or_none()
     if _is_fully_synced(existing_show, scanned_show):
         logger.info("Skipping %r — already fully synced", title)
+        # Count the skipped show's seasons as done so the progress bar
+        # reflects that they were handled (skipped) immediately.
+        for _ in scanned_show.seasons:
+            scan_progress.increment()
         return {
             "title": title,
             "show_id": existing_show.id,
@@ -362,6 +365,7 @@ async def _sync_one_show(
     # ── 3. Upsert Seasons and Episodes ──────────────────────────────────
     season_summaries = []
     for season_num, scanned_season in sorted(scanned_show.seasons.items()):
+        scan_progress.increment(f"Season {season_num}")
         # Find or create the season
         result = await db.execute(
             select(Season).where(
