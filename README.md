@@ -205,30 +205,90 @@ LOG_LEVEL=INFO
 
 ## Setup — Dockge
 
-Dockge typically stores its own data under `/opt/dockge` and stacks under `/opt/stacks`.
+Dockge stores its own data under `/opt/dockge` and each stack under `/opt/stacks/<stack-name>`. TV-Trac will live in `/opt/stacks/tv-trac`.
 
-1. Clone the repo into the stacks directory:
+### 1. Get the files into the stacks directory
+
+Clone the repository (recommended — makes updating via `git pull` easy):
 
 ```bash
 cd /opt/stacks
-git clone https://github.com/paeon/tv-trac.git
+sudo git clone https://github.com/paeon/tv-trac.git
 cd tv-trac
 ```
 
-2. Create and edit the environment file:
+> Cloning into `/opt/stacks` normally needs `sudo`. Root-owned source files are fine — the container only needs write access to `data/` and (for **Fix Titles**) your media paths, which you set up in step 4.
+
+> Not using git? Download and extract a release into `/opt/stacks/tv-trac` instead — the remaining steps are identical.
+
+### 2. Create and edit the environment file
 
 ```bash
-cp .env.example .env
-nano .env
+sudo cp .env.example .env
+sudo nano .env
 ```
 
-3. Create the `compose.yaml` symlink that Dockge expects:
+Set at minimum:
+
+- `TVDB_API_KEY` and `TMDB_API_KEY`
+- `MEDIA_HOST_TV_PATH` — **host** path to your TV library (e.g. `/home/tony/server`)
+- `MEDIA_HOST_MOVIES_PATH` — **host** path to your movie library
+
+### 3. Make the compose file visible to Dockge
+
+Dockge only recognises a file named `compose.yaml` (or `compose.yml`). The repo ships `docker-compose.yml`, so create a symlink:
 
 ```bash
 ln -s docker-compose.yml compose.yaml
 ```
 
-4. In the Dockge UI, open the `tv-trac` stack and click **Start/Deploy**.
+### 4. Set directory permissions
+
+The container runs as `user: "1000:1000"` and bind-mounts three host paths. If the ownership doesn't match, you'll get errors like `[Errno 30] Read-only file system` or `Permission denied` when scanning or writing the database.
+
+First, find your UID/GID on the host:
+
+```bash
+id
+```
+
+Then `chown` each path to that UID/GID (shown below as `1000:1000` — change it to match your `id`, **or** change the `user:` line in `docker-compose.yml` to your UID/GID instead):
+
+```bash
+# The app's data directory (database + cached artwork) — must be WRITABLE
+sudo mkdir -p data
+sudo chown -R 1000:1000 data/
+
+# Your TV library — read access is enough to scan; write is also required
+# for the "Fix Titles" (rename folders) feature
+sudo chown -R 1000:1000 /home/tony/server
+
+# Your movie library
+sudo chown -R 1000:1000 /home/tony/server/movies
+```
+
+> Replace `/home/tony/server` and `/home/tony/server/movies` with your actual `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` from `.env`.
+
+### 5. Build and start
+
+In the Dockge UI, open the `tv-trac` stack and click **Start** — this runs `docker compose up -d`, building the image from the `Dockerfile` on first run. To force a rebuild after updating the code, use the command line:
+
+```bash
+cd /opt/stacks/tv-trac
+sudo docker compose up -d --build
+```
+
+Then open `http://<host-ip>:8000` and click **🔍 Scan**.
+
+### Troubleshooting (Dockge)
+
+| Symptom | Check / fix |
+|---|---|
+| Scan fails with `Read-only file system` or `Permission denied` | The bind-mounted paths aren't writable by the container's `1000:1000` user — re-run step 4. |
+| Database / artwork isn't being saved | Ensure `data/` is owned by `1000:1000`: `sudo chown -R 1000:1000 /opt/stacks/tv-trac/data`. |
+| Scan finds nothing / empty library | Confirm `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` point to the **host** paths, and check what the container sees: `docker compose exec tvtrac ls -la /media/tv`. |
+| Dockge can't see the stack's compose file | Make sure the `compose.yaml` symlink from step 3 exists and points at `docker-compose.yml`. |
+| Wrong UID/GID inside the container | Run `docker compose exec tvtrac id` — it should print `uid=1000 gid=1000`. If your media is owned by a different user, edit the `user:` line in `docker-compose.yml` and re-deploy. |
 
 ---
 
