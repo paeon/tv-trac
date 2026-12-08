@@ -2517,15 +2517,43 @@
                 // Status area is rebuilt as the scan progresses so the user
                 // can see the current phase (shows → movies).
                 var statusEl = document.createElement("div");
+                var progressEl = document.createElement("p");
+                progressEl.style.color = "var(--accent)";
+                progressEl.style.fontSize = "0.9rem";
+                progressEl.style.marginTop = "0.25rem";
+
+                function renderProgress(p) {
+                    if (!p || !p.active) {
+                        progressEl.textContent = "";
+                        return;
+                    }
+                    var label = p.phase === "movies" ? "Movies" : "Shows";
+                    var pct =
+                        p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+                    var text =
+                        label + " " + p.done + "/" + p.total + " (" + pct + "%)";
+                    if (p.current) text += " — " + p.current;
+                    progressEl.textContent = text;
+                }
+
                 function renderStatus(html) {
                     el.innerHTML = "";
                     el.appendChild(statusEl);
+                    el.appendChild(progressEl);
                     el.appendChild(timerEl);
                     el.appendChild(cancelBtn);
                     statusEl.innerHTML = html;
                 }
 
                 renderStatus('<p class="loading">📺 Scanning shows...</p>');
+
+                // Poll for live progress (current item + % done) while scanning.
+                var progressTimer = setInterval(async function () {
+                    try {
+                        var resp = await fetch("/api/scan/progress");
+                        if (resp.ok) renderProgress(await resp.json());
+                    } catch (e) {}
+                }, 500);
 
                 try {
                     var data = await apiFetch("/api/scan", {
@@ -2588,6 +2616,7 @@
                     }
 
                     clearInterval(timer);
+                    clearInterval(progressTimer);
                     // Drop the timer/cancel button and leave just the summary.
                     el.innerHTML = statusEl.innerHTML;
 
@@ -2599,6 +2628,7 @@
                     setScanEnabled(true);
                 } catch (e) {
                     clearInterval(timer);
+                    clearInterval(progressTimer);
                     restoreShowsHeader();
                     if (scanAbort.signal.aborted) {
                         el.innerHTML =

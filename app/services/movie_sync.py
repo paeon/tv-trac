@@ -17,6 +17,7 @@ from app.services.images import download_image, store_local_image
 from app.services.metadata import language_name
 from app.services.movie_scanner import scan_movie_root
 from app.services.nfo import find_nfo
+from app.services import scan_progress
 from app.services.tmdb import IMAGE_BASE, tmdb
 
 logger = logging.getLogger(__name__)
@@ -27,15 +28,23 @@ async def sync_movies(db: AsyncSession) -> dict[str, Any]:
     if not scanned:
         return {"status": "empty", "message": "No movies found", "movies": []}
 
+    scan_progress.begin("movies", len(scanned))
+
     results = []
+    done = 0
     for sm in scanned:
         logger.info("Syncing movie %r", sm.title)
+        scan_progress.update(sm.title, done)
         try:
             r = await _sync_one_movie(db, sm)
             results.append(r)
         except Exception as exc:
             logger.exception("Failed to sync movie %r: %s", sm.title, exc)
             results.append({"title": sm.title, "status": "error", "error": str(exc)})
+        done += 1
+        scan_progress.update(sm.title, done)
+
+    scan_progress.finish()
 
     # Soft-delete movies no longer on disk (match by id, robust to title changes)
     seen_ids = {r["movie_id"] for r in results if r.get("movie_id")}

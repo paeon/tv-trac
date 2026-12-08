@@ -21,6 +21,7 @@ from app.models.show import Episode, Season, Show
 from app.services.check import check_missing
 from app.services.images import download_image, store_local_image
 from app.services.metadata import country_name, language_name
+from app.services import scan_progress
 from app.services.scanner import ScannedShow, scan_media_root
 from app.services.tvdb import tvdb
 
@@ -87,6 +88,8 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
             "shows": [],
         }
 
+    scan_progress.begin("shows", len(scanned))
+
     # Pre-flight check — if TVDB is down, skip it for all shows
     tvdb_available = False
     try:
@@ -96,14 +99,18 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
         logger.warning("TVDB is unreachable — proceeding with local data only")
 
     results = []
+    done = 0
     for title, scanned_show in sorted(scanned.items()):
         logger.info("Syncing show %r", title)
+        scan_progress.update(title, done)
         try:
             show_result = await _sync_one_show(db, title, scanned_show, tvdb_available)
             results.append(show_result)
         except Exception as exc:
             logger.exception("Failed to sync show %r: %s", title, exc)
             results.append({"title": title, "status": "error", "error": str(exc)})
+        done += 1
+        scan_progress.update(title, done)
 
     created = sum(1 for r in results if r.get("status") == "created")
     updated = sum(1 for r in results if r.get("status") == "updated")
@@ -126,6 +133,7 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
     # ── Re-check missing episodes for changed shows only ───────────────
     # Newly-created or updated shows need their missing counts recomputed;
     # skipped (unchanged) shows keep their existing data so scans stay fast.
+    scan_progress.update("Checking missing episodes...", len(results))
     changed_ids = [
         r["show_id"]
         for r in results
@@ -139,6 +147,8 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
             )
         except Exception:
             logger.warning("Failed to check missing episodes after scan")
+
+    scan_progress.finish()
 
     return {
         "status": "ok",

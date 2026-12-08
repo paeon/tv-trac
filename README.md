@@ -31,6 +31,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 ### Media scanning
 
 - Recursively scans your TV and movie directories.
+- **Live scan progress** — the Scan button shows the current item being scanned and an approximate percentage (e.g. `Shows 8/13 (62%) — The Gulf`).
 - Supports `Show/Season 01/S01E01.mkv` and `Movie (2023)/Movie (2023).mkv` folder layouts.
 - Detects `S01E01`, `s01e01`, and `1x01` filename patterns.
 - Video extensions: `.mkv` `.mp4` `.avi` `.m4v` `.mov` `.wmv` `.flv` `.webm`.
@@ -376,6 +377,7 @@ docker compose logs -f tvtrac
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/scan` | Scan TV (`?persist=false` for dry-run) |
+| `GET` | `/api/scan/progress` | Live scan progress (polled by the UI): `{active, phase, total, done, current}` |
 | `GET` | `/api/scan/check-missing?store=true` | Check TV for missing seasons/episodes |
 | `GET` | `/api/episodes/recent?limit=50&order=desc&exclude_watched=false` | Recently aired episodes |
 

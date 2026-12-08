@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.services import scan_progress
 from app.services.check import check_missing
 from app.services.scanner import scan_media_root
 from app.services.sync import sync_shows
@@ -13,6 +14,12 @@ from app.services.sync import sync_shows
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/scan", tags=["scan"])
+
+
+@router.get("/progress")
+async def get_progress():
+    """Return the current scan progress (polled by the UI during a scan)."""
+    return scan_progress.snapshot()
 
 
 @router.post("")
