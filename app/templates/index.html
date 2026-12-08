@@ -944,6 +944,7 @@
                         emptyCount++;
                         return;
                     }
+                    if (g.hidden) return;
                     var count = kind === "movies" ? movieCount : showCount;
                     var noun =
                         kind === "movies"
@@ -969,6 +970,8 @@
                         emptyCount +
                         ")</option>";
                 }
+                options +=
+                    '<option value="__manage_groups__" style="color:var(--text-muted);">👁 Manage groups…</option>';
                 return options;
             }
 
@@ -1152,6 +1155,11 @@
                     openDeleteGroupPopover(sel);
                     return;
                 }
+                if (sel && sel.value === "__manage_groups__") {
+                    sel.value = "";
+                    openManageGroupsPopover(sel);
+                    return;
+                }
                 if (kind === "movies") applyMovieFilters();
                 else applyShowFilters();
                 blurActiveSelect();
@@ -1224,6 +1232,79 @@
                 applyMovieFilters();
             }
 
+            function openManageGroupsPopover(anchor) {
+                dismissPopover();
+                var pop = document.createElement("div");
+                pop.className = "popover";
+                pop.id = "manage-groups-popover";
+                var html =
+                    '<div style="font-size:0.8rem;margin-bottom:0.25rem;font-weight:600;">Group visibility</div>' +
+                    '<div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.4rem;">Hidden groups stay searchable but are removed from the group filter.</div>';
+                if (allGroups.length === 0) {
+                    html +=
+                        '<div style="font-size:0.75rem;color:var(--text-muted);">No groups yet.</div>';
+                } else {
+                    allGroups.forEach(function (g) {
+                        html +=
+                            '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.2rem 0;">' +
+                            '<span style="font-size:0.8rem;' +
+                            (g.hidden ? "color:var(--text-muted);" : "") +
+                            '">' +
+                            (g.kind === "smart" ? "⚡ " : "") +
+                            escapeHtml(g.name) +
+                            (g.hidden
+                                ? ' <span style="font-size:0.7rem;color:var(--text-muted);">(hidden)</span>'
+                                : "") +
+                            "</span>" +
+                            '<button onclick="toggleGroupHidden(' +
+                            g.id +
+                            ')" style="background:var(--border);color:var(--text);border:1px solid var(--border);padding:0.2rem 0.6rem;border-radius:4px;font-size:0.7rem;cursor:pointer;">' +
+                            (g.hidden ? "Show" : "Hide") +
+                            "</button>" +
+                            "</div>";
+                    });
+                }
+                html +=
+                    '<div style="margin-top:0.5rem;"><button onclick="dismissPopover()" style="background:var(--border);color:var(--text);border:none;padding:0.25rem 0.7rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">Close</button></div>';
+                pop.innerHTML = html;
+                document.body.appendChild(pop);
+                activePopover = pop;
+                var rect = anchor.getBoundingClientRect();
+                var top = rect.bottom + 4;
+                var left = Math.max(8, rect.right - 280);
+                if (top + 320 > window.innerHeight) top = rect.top - 320;
+                pop.style.top = top + "px";
+                pop.style.left = left + "px";
+            }
+
+            async function toggleGroupHidden(groupId) {
+                var g = allGroups.find(function (x) {
+                    return x.id === groupId;
+                });
+                if (!g) return;
+                var target = !g.hidden;
+                try {
+                    await apiFetch(
+                        GROUPS_API + "/" + groupId + "/hidden?hidden=" + target,
+                        { method: "PATCH" },
+                    );
+                } catch (e) {
+                    alert(
+                        "Could not update group: " +
+                            (e.body && e.body.detail ? e.body.detail : e.message),
+                    );
+                    return;
+                }
+                g.hidden = target;
+                // If the just-hidden group was the active filter, clear it.
+                if (target && showGroupFilter === g.name) showGroupFilter = "";
+                if (target && movieGroupFilter === g.name) movieGroupFilter = "";
+                dismissPopover();
+                await fetchGroups();
+                applyShowFilters();
+                applyMovieFilters();
+            }
+
             // ── Popover ────────────────────────────────────────────────────
             var activePopover = null;
             function dismissPopover() {
@@ -1270,6 +1351,30 @@
                 var d = document.createElement("div");
                 d.textContent = s;
                 return d.innerHTML;
+            }
+            function progressHtml(p) {
+                var label =
+                    p.phase === "check"
+                        ? "Checking"
+                        : p.phase === "movies"
+                        ? "Movies"
+                        : "Shows";
+                var pct =
+                    p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+                var head =
+                    label + " " + p.done + "/" + p.total + " (" + pct + "%)";
+                var html =
+                    '<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                    escapeHtml(head) +
+                    (p.current ? " — " + escapeHtml(p.current) : "") +
+                    "</span>";
+                if (p.detail) {
+                    html +=
+                        '<span style="display:block;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                        escapeHtml(p.detail) +
+                        "</span>";
+                }
+                return html;
             }
             function infoIcon(overview) {
                 if (!overview) return "";
@@ -2530,14 +2635,7 @@
                         progressEl.textContent = "";
                         return;
                     }
-                    var label = p.phase === "movies" ? "Movies" : "Shows";
-                    var pct =
-                        p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
-                    var text =
-                        label + " " + p.done + "/" + p.total + " (" + pct + "%)";
-                    if (p.current) text += " — " + p.current;
-                    if (p.detail) text += " · " + p.detail;
-                    progressEl.textContent = text;
+                    progressEl.innerHTML = progressHtml(p);
                 }
 
                 function renderStatus(html) {
@@ -2710,28 +2808,7 @@
                             progressEl.textContent = "";
                             return;
                         }
-                        var label =
-                            p.phase === "check"
-                                ? "Checking"
-                                : p.phase === "movies"
-                                ? "Movies"
-                                : "Shows";
-                        var pct =
-                            p.total > 0
-                                ? Math.round((p.done / p.total) * 100)
-                                : 0;
-                        var text =
-                            label +
-                            " " +
-                            p.done +
-                            "/" +
-                            p.total +
-                            " (" +
-                            pct +
-                            "%)";
-                        if (p.current) text += " — " + p.current;
-                        if (p.detail) text += " · " + p.detail;
-                        progressEl.textContent = text;
+                        progressEl.innerHTML = progressHtml(p);
                     } catch (e) {}
                 }, 500);
 

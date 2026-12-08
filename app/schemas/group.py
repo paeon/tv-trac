@@ -21,5 +21,6 @@ class GroupOut(BaseModel):
     kind: str
     smart_field: str | None
     smart_value: str | None
+    hidden: bool = False
     show_count: int = 0
     movie_count: int = 0

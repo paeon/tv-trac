@@ -88,6 +88,7 @@ async def _migrate(conn) -> None:
         "kind": "VARCHAR(20) NOT NULL DEFAULT 'manual'",
         "smart_field": "VARCHAR(50)",
         "smart_value": "VARCHAR(200)",
+        "hidden": "BOOLEAN NOT NULL DEFAULT 0",
     }
     for col, ctype in group_cols.items():
         if col not in columns:

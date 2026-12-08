@@ -454,14 +454,18 @@
                 var available = allGroups.filter(function (g) { return g.kind !== "smart" && current.indexOf(g.name) === -1; });
 
                 var chips = manualAssigned.map(function (g) {
-                    return '<span style="display:inline-flex;align-items:center;gap:0.35rem;background:var(--border);border-radius:999px;padding:0.1rem 0.15rem 0.1rem 0.6rem;font-size:0.75rem;margin:0 0.3rem 0.3rem 0;">' +
+                    return '<span style="display:inline-flex;align-items:center;gap:0.35rem;background:var(--border);border-radius:999px;padding:0.1rem 0.15rem 0.1rem 0.6rem;font-size:0.75rem;margin:0 0.3rem 0.3rem 0;' + (g.hidden ? 'opacity:0.55;' : '') + '">' +
                         escapeHtml(g.name) +
+                        (g.hidden ? '<span style="font-size:0.65rem;color:var(--text-muted);">hidden</span>' : '') +
+                        '<button onclick="toggleGroupHidden(' + g.id + ')" title="' + (g.hidden ? 'Show group' : 'Hide group') + '" style="cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;height:1.25rem;line-height:1;font-size:0.65rem;padding:0 0.4rem;display:inline-flex;align-items:center;justify-content:center;">' + (g.hidden ? 'Show' : 'Hide') + '</button>' +
                         '<button onclick="removeGroup(' + g.id + ')" title="Remove from group" style="cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;width:1.25rem;height:1.25rem;line-height:1;font-size:0.7rem;padding:0;display:inline-flex;align-items:center;justify-content:center;">✕</button>' +
                     '</span>';
                 }).join('');
 
                 var smartChips = smartAssigned.map(function (g) {
-                    return '<span title="Smart group (auto)" style="display:inline-flex;align-items:center;gap:0.3rem;background:rgba(233,69,96,0.08);border:1px solid var(--accent);border-radius:999px;padding:0.1rem 0.15rem 0.1rem 0.6rem;font-size:0.75rem;margin:0 0.3rem 0.3rem 0;">⚡ ' + escapeHtml(g.name) +
+                    return '<span title="Smart group (auto)" style="display:inline-flex;align-items:center;gap:0.3rem;background:rgba(233,69,96,0.08);border:1px solid var(--accent);border-radius:999px;padding:0.1rem 0.15rem 0.1rem 0.6rem;font-size:0.75rem;margin:0 0.3rem 0.3rem 0;' + (g.hidden ? 'opacity:0.55;' : '') + '">⚡ ' + escapeHtml(g.name) +
+                        (g.hidden ? '<span style="font-size:0.65rem;color:var(--text-muted);">hidden</span>' : '') +
+                        '<button onclick="toggleGroupHidden(' + g.id + ')" title="' + (g.hidden ? 'Show group' : 'Hide group') + '" style="cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;height:1.25rem;line-height:1;font-size:0.65rem;padding:0 0.4rem;display:inline-flex;align-items:center;justify-content:center;">' + (g.hidden ? 'Show' : 'Hide') + '</button>' +
                         '<button onclick="deleteSmartGroup(' + g.id + ')" title="Delete smart group" style="cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;width:1.25rem;height:1.25rem;line-height:1;font-size:0.7rem;padding:0;display:inline-flex;align-items:center;justify-content:center;">🗑</button>' +
                     '</span>';
                 }).join('');
@@ -470,7 +474,7 @@
                 if (available.length) {
                     addControls += '<select id="group-add-select" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.5rem;font-size:0.75rem;">' +
                         '<option value="">Add to group…</option>' +
-                        available.map(function (g) { return '<option value="' + g.id + '">' + escapeHtml(g.name) + '</option>'; }).join('') +
+                        available.map(function (g) { return '<option value="' + g.id + '">' + escapeHtml(g.name) + (g.hidden ? ' (hidden)' : '') + '</option>'; }).join('') +
                     '</select> ' +
                     '<button onclick="addGroup()" style="background:var(--accent);color:#fff;border:none;padding:0.3rem 0.8rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">Add</button>';
                 }
@@ -505,6 +509,16 @@
 
             async function removeGroup(groupId) {
                 await fetch('/api/shows/' + SHOW_ID + '/groups/' + groupId, { method: 'DELETE' });
+                loadDetail();
+            }
+
+            async function toggleGroupHidden(groupId) {
+                var g = allGroups.find(function (x) { return x.id === groupId; });
+                if (!g) return;
+                var target = !g.hidden;
+                var resp = await fetch('/api/groups/' + groupId + '/hidden?hidden=' + target, { method: 'PATCH' });
+                if (!resp.ok) { alert('Could not update group'); return; }
+                groupsLoaded = false;
                 loadDetail();
             }
 

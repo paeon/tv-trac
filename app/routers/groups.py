@@ -92,6 +92,27 @@ async def delete_group(group_id: int, db: AsyncSession = Depends(get_db)):
     return {"status": "deleted"}
 
 
+@router.patch("/{group_id}/hidden", response_model=GroupOut)
+async def toggle_hidden(
+    group_id: int,
+    hidden: bool = True,
+    db: AsyncSession = Depends(get_db),
+):
+    """Hide a group from the filter dropdown without hiding its members.
+
+    Hidden groups remain fully intact — their shows/movies still appear in
+    search and listings — only the group label is hidden from the display.
+    """
+    result = await db.execute(select(Group).where(Group.id == group_id))
+    group = result.scalar_one_or_none()
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    group.hidden = hidden
+    await db.commit()
+    await db.refresh(group)
+    return group
+
+
 @router.get("/field-values")
 async def field_values(
     type: str = Query(...),

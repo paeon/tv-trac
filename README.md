@@ -310,6 +310,7 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 - **Change date/time format** — click the flag button in the header to switch between Default, US, UK, and ISO formats.
 - **Change content width** — click the `← 960px →` button in the header to cycle between Normal, Wide, and Full widths.
 - **Hide a show/movie** — from its detail page ("Hide from listings"). Hidden items still appear when searching under **All**, labelled `hidden`, and can be unhidden from there or the detail page.
+- **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hidden groups are removed from the filter dropdown but their shows/movies remain fully searchable and listed.
 
 ---
 
@@ -430,6 +431,7 @@ docker compose logs -f tvtrac
 | `GET` | `/api/groups` | List groups (with `show_count` / `movie_count`) |
 | `POST` | `/api/groups` | Create a manual group (`{"name": "..."}`) or smart group (`{"kind": "smart", "smart_field": "genre", "smart_value": "Drama"}`); 409 on duplicate |
 | `DELETE` | `/api/groups/{id}` | Delete a group (smart groups always deletable; manual groups must be empty) |
+| `PATCH` | `/api/groups/{id}/hidden?hidden=true` | Hide/show a group from the filter dropdown (members stay searchable) |
 | `GET` | `/api/groups/field-values?type=show\|movie&field=...` | Distinct values for a smart-group field across the library |
 
 ### Scan & episodes

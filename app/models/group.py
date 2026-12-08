@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, List
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -50,6 +50,7 @@ class Group(Base):
     kind: Mapped[str] = mapped_column(String(20), default="manual", nullable=False)
     smart_field: Mapped[str | None] = mapped_column(String(50), nullable=True)
     smart_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     shows: Mapped[List["Show"]] = relationship(
         "Show", secondary=show_groups, back_populates="groups", lazy="selectin"
