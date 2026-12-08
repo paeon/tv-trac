@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 
 
 async def sync_movies(db: AsyncSession) -> dict[str, Any]:
+    scan_progress.reset_cancel()
+
     scanned = scan_movie_root()
     if not scanned:
         return {"status": "empty", "message": "No movies found", "movies": []}
@@ -31,16 +33,26 @@ async def sync_movies(db: AsyncSession) -> dict[str, Any]:
     scan_progress.begin("movies", len(scanned))
 
     results = []
-    for sm in scanned:
-        logger.info("Syncing movie %r", sm.title)
-        scan_progress.set_current(sm.title)
-        scan_progress.increment()
-        try:
-            r = await _sync_one_movie(db, sm)
-            results.append(r)
-        except Exception as exc:
-            logger.exception("Failed to sync movie %r: %s", sm.title, exc)
-            results.append({"title": sm.title, "status": "error", "error": str(exc)})
+    try:
+        for sm in scanned:
+            if scan_progress.is_cancelled():
+                raise scan_progress.ScanCancelled
+            logger.info("Syncing movie %r", sm.title)
+            scan_progress.set_current(sm.title)
+            scan_progress.increment()
+            try:
+                r = await _sync_one_movie(db, sm)
+                results.append(r)
+            except scan_progress.ScanCancelled:
+                raise
+            except Exception as exc:
+                logger.exception("Failed to sync movie %r: %s", sm.title, exc)
+                results.append({"title": sm.title, "status": "error", "error": str(exc)})
+    except scan_progress.ScanCancelled:
+        # Skip soft-delete on cancel — the seen-id set is incomplete, so it
+        # would incorrectly hide movies that simply hadn't been scanned yet.
+        scan_progress.finish()
+        return {"status": "cancelled", "movies": results}
 
     scan_progress.finish()
 

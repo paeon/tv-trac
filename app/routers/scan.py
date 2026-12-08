@@ -22,6 +22,13 @@ async def get_progress():
     return scan_progress.snapshot()
 
 
+@router.post("/cancel")
+async def cancel_scan():
+    """Request cooperative cancellation of the in-flight scan/check loop."""
+    scan_progress.request_cancel()
+    return {"status": "cancelling"}
+
+
 @router.post("")
 async def trigger_scan(
     persist: bool = Query(default=True, description="Persist results to the database"),

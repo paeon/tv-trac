@@ -2511,6 +2511,9 @@
                 cancelBtn.style.cursor = "pointer";
                 cancelBtn.style.marginTop = "0.25rem";
                 cancelBtn.onclick = function () {
+                    // Tell the server to stop the loop cooperatively, then
+                    // abort the client fetch for immediate UI unblocking.
+                    fetch("/api/scan/cancel", { method: "POST" }).catch(function () {});
                     scanAbort.abort();
                 };
 
@@ -2685,6 +2688,7 @@
                 cancelBtn.style.cursor = "pointer";
                 cancelBtn.style.marginTop = "0.25rem";
                 cancelBtn.onclick = function () {
+                    fetch("/api/scan/cancel", { method: "POST" }).catch(function () {});
                     checkAbort.abort();
                 };
 

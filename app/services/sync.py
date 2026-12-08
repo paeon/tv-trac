@@ -80,6 +80,8 @@ def _is_fully_synced(show: Show | None, scanned_show: ScannedShow) -> bool:
 
 async def sync_shows(db: AsyncSession) -> dict[str, Any]:
     """Full scan-and-sync pipeline."""
+    scan_progress.reset_cancel()
+
     scanned = scan_media_root()
     if not scanned:
         return {
@@ -100,16 +102,24 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
         logger.warning("TVDB is unreachable — proceeding with local data only")
 
     results = []
-    for title, scanned_show in sorted(scanned.items()):
-        logger.info("Syncing show %r", title)
-        scan_progress.set_current(title)
-        scan_progress.increment()
-        try:
-            show_result = await _sync_one_show(db, title, scanned_show, tvdb_available)
-            results.append(show_result)
-        except Exception as exc:
-            logger.exception("Failed to sync show %r: %s", title, exc)
-            results.append({"title": title, "status": "error", "error": str(exc)})
+    try:
+        for title, scanned_show in sorted(scanned.items()):
+            if scan_progress.is_cancelled():
+                raise scan_progress.ScanCancelled
+            logger.info("Syncing show %r", title)
+            scan_progress.set_current(title)
+            scan_progress.increment()
+            try:
+                show_result = await _sync_one_show(db, title, scanned_show, tvdb_available)
+                results.append(show_result)
+            except scan_progress.ScanCancelled:
+                raise
+            except Exception as exc:
+                logger.exception("Failed to sync show %r: %s", title, exc)
+                results.append({"title": title, "status": "error", "error": str(exc)})
+    except scan_progress.ScanCancelled:
+        scan_progress.finish()
+        return {"status": "cancelled", "shows": results}
 
     created = sum(1 for r in results if r.get("status") == "created")
     updated = sum(1 for r in results if r.get("status") == "updated")
@@ -140,12 +150,19 @@ async def sync_shows(db: AsyncSession) -> dict[str, Any]:
     ]
     missing_report = None
     if changed_ids:
+        if scan_progress.is_cancelled():
+            scan_progress.finish()
+            return {"status": "cancelled", "shows": results}
         try:
             missing_report = await check_missing(
                 db, store=True, show_ids=changed_ids
             )
         except Exception:
             logger.warning("Failed to check missing episodes after scan")
+
+    if missing_report and missing_report.get("status") == "cancelled":
+        scan_progress.finish()
+        return {"status": "cancelled", "shows": results}
 
     scan_progress.finish()
 
@@ -365,6 +382,8 @@ async def _sync_one_show(
     # ── 3. Upsert Seasons and Episodes ──────────────────────────────────
     season_summaries = []
     for season_num, scanned_season in sorted(scanned_show.seasons.items()):
+        if scan_progress.is_cancelled():
+            raise scan_progress.ScanCancelled
         scan_progress.increment(f"Season {season_num}")
         # Find or create the season
         result = await db.execute(
@@ -419,6 +438,8 @@ async def _sync_one_show(
         # Upsert each scanned episode
         ep_count = 0
         for scanned_ep in scanned_season.episodes:
+            if scan_progress.is_cancelled():
+                raise scan_progress.ScanCancelled
             ep_num = scanned_ep.episode_number
             result = await db.execute(
                 select(Episode).where(

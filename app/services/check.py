@@ -26,6 +26,8 @@ async def check_missing(
     `show_ids` optionally restricts the check to a subset of shows.
     """
 
+    scan_progress.reset_cancel()
+
     result = await db.execute(select(Show).where(Show.deleted == False))  # noqa: E712
     shows = result.scalars().all()
     if show_ids is not None:
@@ -45,41 +47,50 @@ async def check_missing(
     scan_progress.begin("check", len(shows))
 
     report = []
-    for show in shows:
-        scan_progress.set_current(show.title)
-        scan_progress.increment()
-        if not show.tvdb_id:
-            if store:
-                show.missing_count = 0
-                show.missing_details = None
-                show.missing_season_count = 0
-            report.append(
-                {
-                    "title": show.title,
-                    "status": "no_tvdb",
-                    "message": "No TVDB ID — skipping",
-                }
-            )
-            continue
-
-        try:
-            r = await _check_one_show(db, show)
-            report.append(r)
-            if store:
-                show.missing_count = r.get("missing_count", 0)
-                show.missing_details = (
-                    r.get("message") if r.get("missing_count", 0) > 0 else None
+    try:
+        for show in shows:
+            if scan_progress.is_cancelled():
+                raise scan_progress.ScanCancelled
+            scan_progress.set_current(show.title)
+            scan_progress.increment()
+            if not show.tvdb_id:
+                if store:
+                    show.missing_count = 0
+                    show.missing_details = None
+                    show.missing_season_count = 0
+                report.append(
+                    {
+                        "title": show.title,
+                        "status": "no_tvdb",
+                        "message": "No TVDB ID — skipping",
+                    }
                 )
-                show.missing_season_count = r.get("missing_season_count", 0)
-        except Exception as exc:
-            logger.exception("Failed to check %r: %s", show.title, exc)
-            report.append(
-                {
-                    "title": show.title,
-                    "status": "error",
-                    "message": str(exc),
-                }
-            )
+                continue
+
+            try:
+                r = await _check_one_show(db, show)
+                report.append(r)
+                if store:
+                    show.missing_count = r.get("missing_count", 0)
+                    show.missing_details = (
+                        r.get("message") if r.get("missing_count", 0) > 0 else None
+                    )
+                    show.missing_season_count = r.get("missing_season_count", 0)
+            except scan_progress.ScanCancelled:
+                raise
+            except Exception as exc:
+                logger.exception("Failed to check %r: %s", show.title, exc)
+                report.append(
+                    {
+                        "title": show.title,
+                        "status": "error",
+                        "message": str(exc),
+                    }
+                )
+    except scan_progress.ScanCancelled:
+        # Do not commit partial `store` results — the session rolls back on close.
+        scan_progress.finish()
+        return {"status": "cancelled", "shows": report}
 
     if store:
         await db.commit()
@@ -91,6 +102,8 @@ async def check_missing(
 
 async def _check_one_show(db: AsyncSession, show: Show) -> dict[str, Any]:
     """Check a single show against TVDB."""
+    if scan_progress.is_cancelled():
+        raise scan_progress.ScanCancelled
     extended = await tvdb.get_show_extended(show.tvdb_id)
 
     # Auto-set the ended flag and last-aired date from TVDB.
@@ -132,6 +145,9 @@ async def _check_one_show(db: AsyncSession, show: Show) -> dict[str, Any]:
     for season_num in sorted(tvdb_seasons.keys()):
         if season_num == 0:
             continue
+
+        if scan_progress.is_cancelled():
+            raise scan_progress.ScanCancelled
 
         scan_progress.set_detail(f"Season {season_num}")
         tvdb_season_id = tvdb_seasons[season_num]

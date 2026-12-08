@@ -378,6 +378,7 @@ docker compose logs -f tvtrac
 |---|---|---|
 | `POST` | `/api/scan` | Scan TV (`?persist=false` for dry-run) |
 | `GET` | `/api/scan/progress` | Live scan progress (polled by the UI): `{active, phase, total, done, current}` |
+| `POST` | `/api/scan/cancel` | Request cooperative cancellation of the in-flight scan/check |
 | `GET` | `/api/scan/check-missing?store=true` | Check TV for missing seasons/episodes |
 | `GET` | `/api/episodes/recent?limit=50&order=desc&exclude_watched=false` | Recently aired episodes |
 
