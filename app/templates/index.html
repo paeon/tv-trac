@@ -1372,7 +1372,7 @@
                     '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">' +
                     escapeHtml(head) +
                     "</span>" +
-                    '<span style="white-space:nowrap;font-size:1.7rem;font-weight:700;line-height:1.1;flex-shrink:0;">' +
+                    '<span style="white-space:nowrap;font-size:1.4rem;font-weight:700;line-height:1.1;flex-shrink:0;">' +
                     pct +
                     "%</span>" +
                     "</span>";
@@ -2617,6 +2617,7 @@
                 var timerEl = document.createElement("p");
                 timerEl.style.color = "var(--accent)";
                 timerEl.style.fontWeight = "bold";
+                timerEl.style.margin = "0";
                 timerEl.textContent = "Elapsed: 0s";
                 var timer = setInterval(function () {
                     seconds++;
@@ -2632,13 +2633,22 @@
                 cancelBtn.style.padding = "0.3rem 0.7rem";
                 cancelBtn.style.fontSize = "0.75rem";
                 cancelBtn.style.cursor = "pointer";
-                cancelBtn.style.marginTop = "0.25rem";
                 cancelBtn.onclick = function () {
                     // Tell the server to stop the loop cooperatively, then
                     // abort the client fetch for immediate UI unblocking.
                     fetch("/api/scan/cancel", { method: "POST" }).catch(function () {});
                     scanAbort.abort();
                 };
+
+                // Timer on the left, cancel button right-aligned on the same row.
+                var bottomRow = document.createElement("div");
+                bottomRow.style.display = "flex";
+                bottomRow.style.alignItems = "center";
+                bottomRow.style.justifyContent = "space-between";
+                bottomRow.style.gap = "0.5rem";
+                bottomRow.style.marginTop = "0.25rem";
+                bottomRow.appendChild(timerEl);
+                bottomRow.appendChild(cancelBtn);
 
                 // Status area is rebuilt as the scan progresses so the user
                 // can see the current phase (shows → movies).
@@ -2660,8 +2670,7 @@
                     el.innerHTML = "";
                     el.appendChild(statusEl);
                     el.appendChild(progressEl);
-                    el.appendChild(timerEl);
-                    el.appendChild(cancelBtn);
+                    el.appendChild(bottomRow);
                     statusEl.innerHTML = html;
                 }
 
@@ -2781,6 +2790,7 @@
                 var timerEl = document.createElement("p");
                 timerEl.style.color = "var(--accent)";
                 timerEl.style.fontWeight = "bold";
+                timerEl.style.margin = "0";
                 timerEl.textContent = "Elapsed: 0s";
                 var timer = setInterval(function () {
                     seconds++;
@@ -2802,11 +2812,20 @@
                 cancelBtn.style.padding = "0.3rem 0.7rem";
                 cancelBtn.style.fontSize = "0.75rem";
                 cancelBtn.style.cursor = "pointer";
-                cancelBtn.style.marginTop = "0.25rem";
                 cancelBtn.onclick = function () {
                     fetch("/api/scan/cancel", { method: "POST" }).catch(function () {});
                     checkAbort.abort();
                 };
+
+                // Timer on the left, cancel button right-aligned on the same row.
+                var bottomRow = document.createElement("div");
+                bottomRow.style.display = "flex";
+                bottomRow.style.alignItems = "center";
+                bottomRow.style.justifyContent = "space-between";
+                bottomRow.style.gap = "0.5rem";
+                bottomRow.style.marginTop = "0.25rem";
+                bottomRow.appendChild(timerEl);
+                bottomRow.appendChild(cancelBtn);
 
                 el.innerHTML = "";
                 var statusEl = document.createElement("div");
@@ -2814,8 +2833,7 @@
                     '<p class="loading">Checking TheTVDB for missing episodes...</p>';
                 el.appendChild(statusEl);
                 el.appendChild(progressEl);
-                el.appendChild(timerEl);
-                el.appendChild(cancelBtn);
+                el.appendChild(bottomRow);
 
                 var progressTimer = setInterval(async function () {
                     try {
