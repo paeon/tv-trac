@@ -1516,6 +1516,10 @@
                             perPage: showPerPage,
                             view: showViewMode,
                             group: showGroupFilter,
+                            sort: document.getElementById("shows-sort").value,
+                            date: document.getElementById("shows-date-filter").value,
+                            aired: document.getElementById("shows-aired-filter").value,
+                            rating: document.getElementById("shows-rating-filter").value,
                         }),
                     );
                 } catch (e) {}
@@ -2983,6 +2987,22 @@
                 if (showSearch) {
                     document.getElementById("shows-search").value = showSearch;
                 }
+                // Restore the dropdown filters (sort, date added, first aired, rating)
+                try {
+                    var s = JSON.parse(
+                        localStorage.getItem("tvtrac_show_state") || "null",
+                    );
+                    if (s) {
+                        document.getElementById("shows-sort").value =
+                            s.sort || "alpha";
+                        document.getElementById("shows-date-filter").value =
+                            s.date || "";
+                        document.getElementById("shows-aired-filter").value =
+                            s.aired || "";
+                        document.getElementById("shows-rating-filter").value =
+                            s.rating || "0";
+                    }
+                } catch (e) {}
                 // Restore active filter button
                 document
                     .querySelectorAll("#page-shows .filter-btn")
