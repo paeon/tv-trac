@@ -3015,15 +3015,21 @@
             loadShowState();
             restoreShowUI();
 
-            // Switch to movies tab if requested via URL (?tab=movies)
-            var params = new URLSearchParams(window.location.search);
-            if (params.get("tab") === "movies") {
-                var moviesLink = document.querySelectorAll("nav a")[1];
-                if (moviesLink) showPage("movies", moviesLink);
-            }
+            // Populate the group filter dropdowns first, then fetch shows and
+            // switch tabs. Otherwise applyShowFilters()/applyMovieFilters() can
+            // read an empty dropdown before fetchGroups() resolves, which resets
+            // a restored group filter and re-saves it as empty to localStorage.
+            (async function () {
+                await fetchGroups();
+                fetchShows();
 
-            fetchGroups();
-            fetchShows();
+                // Switch to movies tab if requested via URL (?tab=movies)
+                var params = new URLSearchParams(window.location.search);
+                if (params.get("tab") === "movies") {
+                    var moviesLink = document.querySelectorAll("nav a")[1];
+                    if (moviesLink) showPage("movies", moviesLink);
+                }
+            })();
         </script>
     </body>
 </html>
