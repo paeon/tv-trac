@@ -971,7 +971,7 @@
                         ")</option>";
                 }
                 options +=
-                    '<option value="__manage_groups__" style="color:var(--text-muted);">👁 Manage groups…</option>';
+                    '<option value="__manage_groups__" style="color:var(--accent);">👁 Manage groups (show/hide)…</option>';
                 return options;
             }
 
@@ -1152,12 +1152,16 @@
                 );
                 if (sel && sel.value === "__delete_empty__") {
                     sel.value = "";
-                    openDeleteGroupPopover(sel);
+                    setTimeout(function () {
+                        openDeleteGroupPopover(sel);
+                    }, 0);
                     return;
                 }
                 if (sel && sel.value === "__manage_groups__") {
                     sel.value = "";
-                    openManageGroupsPopover(sel);
+                    setTimeout(function () {
+                        openManageGroupsPopover(sel);
+                    }, 0);
                     return;
                 }
                 if (kind === "movies") applyMovieFilters();
@@ -1366,8 +1370,13 @@
                 var html =
                     '<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
                     escapeHtml(head) +
-                    (p.current ? " — " + escapeHtml(p.current) : "") +
                     "</span>";
+                if (p.current) {
+                    html +=
+                        '<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;">' +
+                        escapeHtml(p.current) +
+                        "</span>";
+                }
                 if (p.detail) {
                     html +=
                         '<span style="display:block;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +

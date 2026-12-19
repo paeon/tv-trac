@@ -359,13 +359,31 @@ docker compose up -d
 
 ## Updating
 
+TV-Trac's code is copied into the image at **build time** (`COPY app/ ./app/` in the `Dockerfile`), so `git pull` only updates the files on disk — the running container keeps the old image until it's rebuilt. Restarting or recreating the container **without `--build` will still run the old code**.
+
 ```bash
-cd tv-trac
+cd /opt/stacks/tv-trac        # or wherever you cloned it
 git pull
 docker compose up -d --build
 ```
 
-If a release changes the schema (noted in the changelog/commit), wipe and rescan:
+> **Dockge:** its **Update/Deploy** button doesn't reliably force a rebuild for `build:`-based stacks. Run the command above from a terminal (or Dockge's console) to be sure the new code is picked up.
+
+### Confirm you're on the latest build
+
+Check the image's build time — it should be newer than your `git pull`:
+
+```bash
+docker images tv-trac-tvtrac --format 'built {{.CreatedAt}}'
+```
+
+If the timestamp predates your pull, the image wasn't rebuilt — rerun `docker compose up -d --build`.
+
+> If you cloned into a differently-named folder, the image name follows the pattern `<folder>-tvtrac`; `docker compose images` shows the exact name.
+
+Your data survives rebuilds: the SQLite database and cached artwork live in the bind-mounted `./data` directory, and additive schema changes are applied automatically at startup.
+
+If a release changes the schema in a non-additive way (noted in the changelog/commit), wipe and rescan:
 
 ```bash
 docker compose down
