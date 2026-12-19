@@ -1366,10 +1366,15 @@
                 var pct =
                     p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
                 var head =
-                    label + " " + p.done + "/" + p.total + " (" + pct + "%)";
+                    label + " " + p.done + "/" + p.total;
                 var html =
-                    '<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                    '<span style="display:flex;align-items:center;gap:0.6rem;">' +
+                    '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">' +
                     escapeHtml(head) +
+                    "</span>" +
+                    '<span style="white-space:nowrap;font-size:1.7rem;font-weight:700;line-height:1.1;flex-shrink:0;">' +
+                    pct +
+                    "%</span>" +
                     "</span>";
                 if (p.current) {
                     html +=
