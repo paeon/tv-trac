@@ -185,7 +185,13 @@ def _run(src: Path, dst_dir: Path, move: bool) -> None:
     final_dst = dst_dir / src.name
     try:
         if src.is_dir():
-            shutil.copytree(src, final_dst, copy_function=_copy_file, dirs_exist_ok=True)
+            shutil.copytree(
+                src,
+                final_dst,
+                copy_function=_copy_file,
+                dirs_exist_ok=True,
+                ignore_dangling_symlinks=True,
+            )
         else:
             _copy_file(str(src), str(final_dst))
         if move:
@@ -272,8 +278,15 @@ def _run_dockge_backup(dest_root: Path) -> None:
             (DOCKGE_CONFIG_ROOT, "config"),
         ):
             if src.is_dir():
+                # Preserve symlinks (e.g. Dockge's `compose.yaml -> docker-compose.yml`)
+                # instead of following them, so the snapshot is faithful and never
+                # trips over a dangling or directory symlink.
                 shutil.copytree(
-                    src, dest / sub, copy_function=_copy_file, dirs_exist_ok=True
+                    src,
+                    dest / sub,
+                    copy_function=_copy_file,
+                    dirs_exist_ok=True,
+                    symlinks=True,
                 )
         with _lock:
             _state["status"] = "done"
