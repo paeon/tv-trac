@@ -197,6 +197,15 @@ TMDB_API_KEY=your_tmdb_api_key_here
 MEDIA_HOST_TV_PATH=/home/tony/server
 MEDIA_HOST_MOVIES_PATH=/home/tony/server/movies
 
+# File transfer: host paths to the source and backup drives
+# (mounted inside the container at /mnt/source and /mnt/backup)
+FILE_SOURCE_HOST_PATH=/mnt/media
+FILE_BACKUP_HOST_PATH=/mnt/backup
+
+# Dockge backup: host paths to back up (read-only in the container)
+DOCKGE_STACKS_HOST_PATH=/opt/stacks
+DOCKGE_CONFIG_HOST_PATH=/opt/dockge
+
 # Inside the container — docker-compose sets these automatically
 MEDIA_ROOT=/media/tv
 MEDIA_ROOT_MOVIES=/media/movies
