@@ -14,7 +14,7 @@ from app.config import settings
 from app.database import init_db
 from app.models.group import Group  # noqa: F401 — register model
 from app.models.movie import Movie  # noqa: F401 — register model
-from app.routers import episodes, groups, movies, scan, shows, titles, tvdb
+from app.routers import episodes, files, groups, movies, scan, shows, titles, tvdb
 from app.services.images import IMAGE_DIR
 
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
@@ -67,6 +67,7 @@ app.include_router(movies.router)
 app.include_router(episodes.router)
 app.include_router(groups.router)
 app.include_router(titles.router)
+app.include_router(files.router)
 
 
 # ── Web UI ───────────────────────────────────────────────────────────────────
@@ -108,5 +109,14 @@ async def recent_episodes_page(request: Request):
     """Serve the recently-aired episodes page."""
     return templates.TemplateResponse(
         "recent_episodes.html",
+        {"request": request},
+    )
+
+
+@app.get("/files")
+async def files_page(request: Request):
+    """Serve the file transfer page."""
+    return templates.TemplateResponse(
+        "files.html",
         {"request": request},
     )

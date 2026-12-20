@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, HTTPException, Query
+
+from app.services import file_transfer
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/files", tags=["files"])
+
+
+@router.get("/roots")
+async def get_roots():
+    """Report the configured source/backup roots and their mount status."""
+    return file_transfer.roots_status()
+
+
+@router.get("/list")
+async def list_directory(
+    root: str = Query("source", description="'source' or 'backup'"),
+    path: str = Query("", description="Relative path within the root"),
+):
+    try:
+        return file_transfer.list_dir(root, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/progress")
+async def get_progress():
+    return file_transfer.snapshot()
+
+
+@router.post("/cancel")
+async def cancel_transfer():
+    file_transfer.request_cancel()
+    return {"status": "cancelling"}
+
+
+@router.post("/copy")
+async def copy_files(
+    src_root: str = Query("source"),
+    src_path: str = Query(""),
+    dst_root: str = Query("backup"),
+    dst_path: str = Query(""),
+):
+    return _start(src_root, src_path, dst_root, dst_path, move=False)
+
+
+@router.post("/move")
+async def move_files(
+    src_root: str = Query("source"),
+    src_path: str = Query(""),
+    dst_root: str = Query("backup"),
+    dst_path: str = Query(""),
+):
+    return _start(src_root, src_path, dst_root, dst_path, move=True)
+
+
+def _start(src_root: str, src_path: str, dst_root: str, dst_path: str, move: bool):
+    try:
+        return file_transfer.start_transfer(
+            src_root, src_path, dst_root, dst_path, move=move
+        )
+    except (ValueError, FileNotFoundError, FileExistsError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

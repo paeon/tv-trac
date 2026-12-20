@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Files — TV-Trac</title>
+    <script src="/static/app.js"></script>
+    <link
+        rel="icon"
+        type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e94560' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='7' width='20' height='14' rx='2'/%3E%3Cpolyline points='17 2 12 7 7 2'/%3E%3C/svg%3E"
+    />
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --surface: #ffffff;
+            --accent: #e94560;
+            --text: #1a1a2e;
+            --text-muted: #6b7280;
+            --border: #e0e4e8;
+            --content-max-width: 960px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        header {
+            background: var(--surface);
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { font-size: 1.5rem; color: var(--accent); }
+        header p { color: var(--text-muted); font-size: 0.75rem; margin-top: 0.1rem; }
+        header a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; }
+        header a:hover { color: var(--accent); }
+        nav { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+        nav a {
+            color: var(--text-muted); text-decoration: none; padding: 0.5rem 1rem;
+            font-size: 0.85rem; border-bottom: 2px solid transparent; cursor: pointer;
+        }
+        nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+        main { max-width: var(--content-max-width); margin: 2rem auto; padding: 0 1rem; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem;
+        }
+        .card h2 { font-size: 1.15rem; margin-bottom: 0.5rem; }
+        .status-row {
+            display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 0.25rem;
+        }
+        .status-pill {
+            font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 999px;
+            border: 1px solid var(--border);
+        }
+        .status-pill.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.4); }
+        .status-pill.warn { background: rgba(233,69,96,0.1); border-color: var(--accent); color: var(--accent); }
+        .warning { color: var(--accent); font-size: 0.8rem; margin-bottom: 0.75rem; }
+        .panes { display: flex; gap: 1rem; align-items: flex-start; }
+        .pane {
+            flex: 1 1 0; min-width: 0; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;
+        }
+        .pane h3 { font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--text); }
+        .breadcrumb {
+            font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;
+            word-break: break-all;
+        }
+        .breadcrumb a { color: var(--accent); cursor: pointer; text-decoration: none; }
+        .dir-list { max-height: 340px; overflow-y: auto; border-top: 1px solid var(--border); }
+        .entry {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+            padding: 0.35rem 0.25rem; border-bottom: 1px solid var(--border); font-size: 0.8rem;
+        }
+        .entry:last-child { border-bottom: none; }
+        .entry .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        .entry.dir .name { color: var(--accent); }
+        .entry .meta { color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; }
+        .entry.selected { background: rgba(233,69,96,0.08); }
+        .mini-btn {
+            background: var(--border); color: var(--text); border: none; border-radius: 4px;
+            padding: 0.15rem 0.5rem; font-size: 0.7rem; cursor: pointer; white-space: nowrap;
+        }
+        .mini-btn:hover { border: 1px solid var(--accent); }
+        .actions { display: flex; gap: 0.5rem; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+        .action-btn {
+            background: var(--accent); color: #fff; border: none; border-radius: 6px;
+            padding: 0.4rem 1rem; font-size: 0.85rem; cursor: pointer;
+        }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .progress { margin-top: 1rem; font-size: 0.85rem; }
+        .progress .bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 0.25rem; }
+        .progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
+        footer { text-align: center; padding: 1.5rem; color: var(--text-muted); }
+        footer a { color: var(--text-muted); }
+        @media (max-width: 700px) { .panes { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e94560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" />
+                    <polyline points="17 2 12 7 7 2" />
+                </svg>
+                <h1><a href="/" style="color: inherit; text-decoration: none; font-size: inherit">TV-Trac</a></h1>
+            </div>
+            <p>Track your TV shows &amp; movies</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <button id="locale-toggle" onclick="TVTracI18n.openPicker(this, onLocaleSelect, event)" title="Change date/time format" style="background:transparent;border:none;height:2rem;display:inline-flex;align-items:center;justify-content:center;padding:0 0.5rem;font-size:1rem;cursor:pointer;line-height:1;">🏳️</button>
+            <button id="width-toggle" onclick="TVTracWidth.cycle(this)" title="Width: 960px" style="background:#e0e4e8;border:none;color:var(--text);height:2rem;display:inline-flex;align-items:center;justify-content:center;padding:0 0.8rem;border-radius:6px;font-size:0.85rem;cursor:pointer;line-height:1;">← 960px →</button>
+            <a href="/">← Back to shows</a>
+        </div>
+    </header>
+
+    <nav>
+        <a href="/">📺 Shows</a>
+        <a href="/?tab=movies">🎬 Movies</a>
+        <a href="/recent-episodes">🕒 Recent Episodes</a>
+        <a href="/files" class="active">📁 Files</a>
+    </nav>
+
+    <main>
+        <div class="card">
+            <h2>File transfer</h2>
+            <div id="status-row" class="status-row">
+                <span class="status-pill">Loading…</span>
+            </div>
+            <div id="warning" class="warning" style="display:none"></div>
+
+            <div class="panes">
+                <div class="pane" id="source-pane">
+                    <h3>Source</h3>
+                    <div class="breadcrumb" id="src-breadcrumb">…</div>
+                    <div class="dir-list" id="src-list">Loading…</div>
+                </div>
+                <div class="pane" id="dest-pane">
+                    <h3>Destination</h3>
+                    <div class="breadcrumb" id="dst-breadcrumb">…</div>
+                    <div class="dir-list" id="dst-list">Loading…</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="action-btn" id="copy-btn" onclick="startTransfer(false)">📋 Copy (backup)</button>
+                <button class="action-btn" id="move-btn" onclick="startTransfer(true)">✂ Move (cut &amp; paste)</button>
+                <span id="selected-label" style="font-size:0.8rem;color:var(--text-muted);"></span>
+            </div>
+
+            <div class="progress" id="progress" style="display:none"></div>
+        </div>
+    </main>
+
+    <footer>
+        TV data provided by <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.
+    </footer>
+
+    <script>
+        var srcRel = "";
+        var dstRel = "";
+        var selectedSrc = "";
+        var selectedName = "";
+        var pollTimer = null;
+
+        function onLocaleSelect() {}
+
+        function esc(s) {
+            var d = document.createElement("div");
+            d.textContent = s == null ? "" : String(s);
+            return d.innerHTML;
+        }
+
+        function formatBytes(n) {
+            if (n == null) return "";
+            if (n < 1024) return n + " B";
+            if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+            if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
+            return (n / 1024 / 1024 / 1024).toFixed(2) + " GB";
+        }
+
+        async function api(url, opts) {
+            var resp = await fetch(url, opts);
+            if (!resp.ok) {
+                var body = {};
+                try { body = await resp.json(); } catch (e) {}
+                var err = new Error(body.detail || ("HTTP " + resp.status));
+                throw err;
+            }
+            return resp.json();
+        }
+
+        async function loadRoots() {
+            var roots = await api("/api/files/roots");
+            var html = "";
+            var warn = "";
+            ["source", "backup"].forEach(function (k) {
+                var r = roots[k];
+                var label = k === "source" ? "Source" : "Backup";
+                var cls = "ok";
+                var txt = "mounted";
+                if (!r.exists) { cls = "warn"; txt = "not found"; }
+                else if (r.empty) { cls = "warn"; txt = "empty (not mounted?)"; }
+                html +=
+                    '<span class="status-pill ' + cls + '">' + label + ": " + esc(r.root) + " — " + txt + "</span>";
+                if (k === "backup" && (r.empty || !r.exists)) {
+                    warn = "⚠ The backup drive appears empty or missing — is it mounted/powered on?";
+                }
+            });
+            document.getElementById("status-row").innerHTML = html;
+            var w = document.getElementById("warning");
+            if (warn) { w.textContent = warn; w.style.display = ""; }
+            else w.style.display = "none";
+        }
+
+        async function renderPane(kind) {
+            var rel = kind === "source" ? srcRel : dstRel;
+            var listId = kind === "source" ? "src-list" : "dst-list";
+            var crumbId = kind === "source" ? "src-breadcrumb" : "dst-breadcrumb";
+            var listEl = document.getElementById(listId);
+            try {
+                var data = await api("/api/files/list?root=" + kind + "&path=" + encodeURIComponent(rel));
+                var crumb = '<a onclick="navigate(\'' + kind + '\',\'\')">root</a>';
+                if (data.rel) {
+                    var parts = data.rel.split("/");
+                    var acc = "";
+                    parts.forEach(function (p, i) {
+                        acc = acc ? acc + "/" + p : p;
+                        crumb += " / <a onclick=\"navigate('" + kind + "','" + esc(acc) + "')\">" + esc(p) + "</a>";
+                    });
+                }
+                document.getElementById(crumbId).innerHTML = crumb;
+
+                var html = "";
+                if (data.parent !== null && data.parent !== undefined) {
+                    html +=
+                        '<div class="entry dir"><span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(data.parent) + '\')">⬆ ..</span></div>';
+                }
+                if (data.entries.length === 0) {
+                    html += '<div class="entry" style="color:var(--text-muted)">Empty</div>';
+                }
+                data.entries.forEach(function (e) {
+                    var childRel = data.rel ? data.rel + "/" + e.name : e.name;
+                    var isSelected = kind === "source" && selectedSrc === childRel;
+                    if (e.type === "dir") {
+                        html +=
+                            '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
+                            '<span class="name" title="Open" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
+                            (kind === "source"
+                                ? '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>'
+                                : "") +
+                            "</div>";
+                    } else {
+                        html +=
+                            '<div class="entry' + (isSelected ? " selected" : "") + '">' +
+                            '<span class="name">📄 ' + esc(e.name) + "</span>" +
+                            '<span class="meta">' + formatBytes(e.size) + "</span>" +
+                            (kind === "source"
+                                ? '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>'
+                                : "") +
+                            "</div>";
+                    }
+                });
+                listEl.innerHTML = html;
+            } catch (e) {
+                listEl.innerHTML = '<div class="entry" style="color:var(--accent)">' + esc(e.message) + "</div>";
+                document.getElementById(crumbId).innerHTML = "";
+            }
+        }
+
+        function navigate(kind, rel) {
+            if (kind === "source") srcRel = rel;
+            else dstRel = rel;
+            renderPane(kind);
+        }
+
+        function selectSrc(rel, name) {
+            selectedSrc = rel;
+            selectedName = name;
+            document.getElementById("selected-label").textContent =
+                "Selected: " + name;
+            renderPane("source");
+        }
+
+        async function startTransfer(move) {
+            if (!selectedSrc) { alert("Select a source file or folder first."); return; }
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            var url =
+                "/api/files/" + (move ? "move" : "copy") +
+                "?src_root=source&src_path=" + encodeURIComponent(selectedSrc) +
+                "&dst_root=backup&dst_path=" + encodeURIComponent(dstRel);
+            try {
+                await api(url, { method: "POST" });
+            } catch (e) {
+                alert("Could not start transfer: " + e.message);
+                return;
+            }
+            document.getElementById("progress").style.display = "";
+            pollTimer = setInterval(pollProgress, 500);
+            pollProgress();
+        }
+
+        async function pollProgress() {
+            var p = await api("/api/files/progress");
+            var el = document.getElementById("progress");
+            var pct = p.total_files > 0 ? Math.round((p.done_files / p.total_files) * 100) : 0;
+            var bytesPct = p.total_bytes > 0 ? Math.round((p.done_bytes / p.total_bytes) * 100) : 0;
+            var html = "";
+            if (p.status === "done") {
+                html = "<strong>✓ Done</strong> — " + p.done_files + " file(s), " + formatBytes(p.done_bytes);
+                clearInterval(pollTimer); pollTimer = null;
+            } else if (p.status === "cancelled") {
+                html = "<strong style='color:var(--accent)'>Cancelled.</strong>";
+                clearInterval(pollTimer); pollTimer = null;
+            } else if (p.status === "error") {
+                html = "<strong style='color:var(--accent)'>Error:</strong> " + esc(p.current);
+                clearInterval(pollTimer); pollTimer = null;
+            } else if (p.status === "running") {
+                html =
+                    "<strong>" + (p.operation === "move" ? "Moving" : "Copying") + "</strong> " +
+                    p.done_files + "/" + p.total_files + " files (" + pct + "%) · " +
+                    formatBytes(p.done_bytes) + " / " + formatBytes(p.total_bytes) +
+                    (p.current ? " — " + esc(p.current) : "") +
+                    '<div class="bar"><div style="width:' + bytesPct + '%"></div></div>' +
+                    '<button class="mini-btn" style="margin-top:0.5rem" onclick="cancelTransfer()">✕ Cancel</button>';
+            } else {
+                html = "Idle.";
+            }
+            el.innerHTML = html;
+        }
+
+        async function cancelTransfer() {
+            await api("/api/files/cancel", { method: "POST" });
+            pollProgress();
+        }
+
+        // init
+        loadRoots().catch(function (e) {
+            document.getElementById("status-row").innerHTML =
+                '<span class="status-pill warn">Failed to load roots: ' + esc(e.message) + "</span>";
+        });
+        renderPane("source");
+        renderPane("backup");
+    </script>
+</body>
+</html>

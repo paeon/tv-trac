@@ -13,8 +13,13 @@ services:
       # Override paths inside the container to the mount points
       - MEDIA_ROOT=/media/tv
       - MEDIA_ROOT_MOVIES=/media/movies
+      - FILE_SOURCE_ROOT=/mnt/source
+      - FILE_BACKUP_ROOT=/mnt/backup
     volumes:
       - ./data:/app/data
       - ${MEDIA_HOST_TV_PATH:-/media/tv}:/media/tv
       - ${MEDIA_HOST_MOVIES_PATH:-/media/movies}:/media/movies
+      # File transfer source/backup drives (host paths set in .env)
+      - ${FILE_SOURCE_HOST_PATH:-/mnt/source}:/mnt/source
+      - ${FILE_BACKUP_HOST_PATH:-/mnt/backup}:/mnt/backup
     restart: unless-stopped

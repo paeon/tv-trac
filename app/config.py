@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     media_root: str = "/media/tv"
     media_root_movies: str = "/media/movies"
 
+    # File transfer roots (container paths, mounted via docker-compose)
+    file_source_root: str = "/mnt/source"
+    file_backup_root: str = "/mnt/backup"
+
     # Scanner behaviour
     skip_release_folders: bool = True
 

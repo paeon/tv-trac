@@ -142,6 +142,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `TMDB_API_KEY` | Yes | — | TMDB API key (movie metadata) |
 | `MEDIA_HOST_TV_PATH` | Yes (Docker) | `/media/tv` | **Host** path to your TV library (mounted into the container) |
 | `MEDIA_HOST_MOVIES_PATH` | Yes (Docker) | `/media/movies` | **Host** path to your movie library (mounted into the container) |
+| `FILE_SOURCE_HOST_PATH` | No (Docker) | `/mnt/source` | **Host** path to the file-transfer source drive (mounted at `/mnt/source`) |
+| `FILE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup` | **Host** path to the file-transfer backup drive (mounted at `/mnt/backup`) |
 | `MEDIA_ROOT` | No | `/media/tv` | **Container** path to TV media (set by compose) |
 | `MEDIA_ROOT_MOVIES` | No | `/media/movies` | **Container** path to movie media (set by compose) |
 | `DATABASE_URL` | No | `sqlite+aiosqlite:///./data/tvtrac.db` | SQLAlchemy database URL |
@@ -154,6 +156,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 > **Permissions for folder renaming:** `docker-compose.yml` mounts the media libraries read-write and runs the container as `user: "1000:1000"` so the **Fix Titles** feature can rename folders. Make sure this UID/GID matches the owner of your media directories (run `id` on the host). If your media is owned by a different user, change the `user:` line to match, and ensure the `data/` folder is writable by that user (`sudo chown -R <uid>:<gid> data/`).
 
 > **Note:** `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` are used only by Docker Compose for the volume mounts. Inside the container the media is always at `/media/tv` and `/media/movies` (see `MEDIA_ROOT` / `MEDIA_ROOT_MOVIES`).
+
+> **File transfer permissions:** the source and backup drives are mounted read-write and must be writable by the container's `user: "1000:1000"` (same as **Fix Titles**). A removable backup drive that is switched off will be auto-created as an empty directory — the Files page warns when it is empty/not mounted, and `sudo chown -R <uid>:<gid>` the mount points if you get permission errors.
 
 ---
 
@@ -469,6 +473,17 @@ docker compose logs -f tvtrac
 | `GET` | `/api/titles/check` | Dry-run: list show/movie folders missing their year |
 | `POST` | `/api/titles/rename` | Rename those folders on disk and update stored paths |
 
+### Files (transfer between drives)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/files/roots` | Source/backup roots and mount status (`exists`, `mounted`, `empty`) |
+| `GET` | `/api/files/list?root=source\|backup&path=...` | List a directory within a root (dirs + files, breadcrumb) |
+| `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
+| `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
+| `POST` | `/api/files/copy?src_root=...&src_path=...&dst_root=...&dst_path=...` | Copy (backup) a file/folder into the destination |
+| `POST` | `/api/files/move?src_root=...&src_path=...&dst_root=...&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+
 ### TheTVDB debug
 
 | Method | Path | Description |
@@ -486,6 +501,7 @@ docker compose logs -f tvtrac
 | `/show/{id}` | Show detail page |
 | `/movie/{id}` | Movie detail page |
 | `/recent-episodes` | Recently aired episodes |
+| `/files` | File transfer (copy/move between source and backup drives) |
 
 ---
 
