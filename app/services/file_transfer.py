@@ -1,11 +1,12 @@
 """
-File transfer between two configured roots (e.g. a media drive and a backup
-drive).
+File transfer between a source drive and multiple backup drives.
 
-The app can browse directories within each root and run copy (backup) or move
-(cut/paste) operations in the background, reporting live progress and supporting
-cancellation. Because file I/O can block the event loop, the actual copy runs in
-a daemon thread and the endpoints poll a small in-memory progress store.
+The app can browse directories within the source root and three named backup
+roots (TV, Movies, Dockge), run copy (backup) or move (cut/paste) operations in
+the background, delete files/directories, and snapshot the Dockge stacks +
+config into a timestamped folder. Because file I/O can block the event loop, the
+actual copy runs in a daemon thread and the endpoints poll a small in-memory
+progress store.
 """
 
 from __future__ import annotations
@@ -22,14 +23,22 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 SOURCE_ROOT = Path(settings.file_source_root).resolve()
-BACKUP_ROOT = Path(settings.file_backup_root).resolve()
 DOCKGE_STACKS_ROOT = Path(settings.dockge_stacks_root).resolve()
 DOCKGE_CONFIG_ROOT = Path(settings.dockge_config_root).resolve()
+
+# Named backup destinations, each on its own (configurable) drive.
+BACKUP_ROOTS = {
+    "tv": Path(settings.tv_backup_root).resolve(),
+    "movies": Path(settings.movies_backup_root).resolve(),
+    "dockge": Path(settings.dockge_backup_root).resolve(),
+}
+
+BACKUP_LABELS = {"tv": "TV backup", "movies": "Movie backup", "dockge": "Dockge backup"}
 
 _lock = threading.Lock()
 _state: dict = {
     "active": False,
-    "operation": "",  # "copy" | "move"
+    "operation": "",  # "copy" | "move" | "backup"
     "status": "idle",  # "idle" | "running" | "done" | "cancelled" | "error"
     "total_files": 0,
     "done_files": 0,
@@ -45,9 +54,11 @@ class TransferCancelled(Exception):
 
 
 def _root_for(key: str) -> Path:
-    if key == "backup":
-        return BACKUP_ROOT
-    return SOURCE_ROOT
+    if key == "source":
+        return SOURCE_ROOT
+    if key in BACKUP_ROOTS:
+        return BACKUP_ROOTS[key]
+    raise ValueError(f"Unknown root: {key}")
 
 
 def _resolve(root: Path, relpath: str) -> Path:
@@ -60,12 +71,7 @@ def _resolve(root: Path, relpath: str) -> Path:
 
 
 def roots_status() -> dict:
-    """Report whether each configured root is present/mounted and non-empty.
-
-    A removable backup drive is typically switched off until needed, in which
-    case the bind-mount target exists (Docker creates it) but is empty — so
-    ``empty`` is the most useful signal for "drive not actually mounted".
-    """
+    """Report whether each configured root is present/mounted and non-empty."""
 
     def check(root: Path) -> dict:
         exists = root.is_dir()
@@ -82,7 +88,9 @@ def roots_status() -> dict:
             "empty": empty,
         }
 
-    return {"source": check(SOURCE_ROOT), "backup": check(BACKUP_ROOT)}
+    backups = {key: check(root) for key, root in BACKUP_ROOTS.items()}
+    backups = {key: {**v, "label": BACKUP_LABELS[key]} for key, v in backups.items()}
+    return {"source": check(SOURCE_ROOT), "backups": backups}
 
 
 def list_dir(root_key: str, relpath: str = "") -> dict:
@@ -114,6 +122,20 @@ def list_dir(root_key: str, relpath: str = "") -> dict:
         "parent": parent_rel,
         "entries": entries,
     }
+
+
+def delete_path(root_key: str, relpath: str) -> dict:
+    root = _root_for(root_key)
+    p = _resolve(root, relpath)
+    if p == root:
+        raise ValueError("Cannot delete the root directory")
+    if not p.exists() and not p.is_symlink():
+        raise FileNotFoundError("Path not found")
+    if p.is_dir() and not p.is_symlink():
+        shutil.rmtree(p)
+    else:
+        p.unlink()
+    return {"status": "deleted", "path": str(p)}
 
 
 def snapshot() -> dict:
@@ -204,7 +226,6 @@ def _run(src: Path, dst_dir: Path, move: bool) -> None:
     except TransferCancelled:
         with _lock:
             _state["status"] = "cancelled"
-        # Remove the partial destination so a retry starts clean.
         try:
             if final_dst.exists():
                 if final_dst.is_dir():
@@ -278,9 +299,7 @@ def _run_dockge_backup(dest_root: Path) -> None:
             (DOCKGE_CONFIG_ROOT, "config"),
         ):
             if src.is_dir():
-                # Preserve symlinks (e.g. Dockge's `compose.yaml -> docker-compose.yml`)
-                # instead of following them, so the snapshot is faithful and never
-                # trips over a dangling or directory symlink.
+                # Preserve symlinks (e.g. Dockge's `compose.yaml -> docker-compose.yml`).
                 shutil.copytree(
                     src,
                     dest / sub,
@@ -333,7 +352,7 @@ def start_backup_dockge() -> dict:
         _state["total_bytes"] = total_bytes
 
     threading.Thread(
-        target=_run_dockge_backup, args=(BACKUP_ROOT,), daemon=True
+        target=_run_dockge_backup, args=(BACKUP_ROOTS["dockge"],), daemon=True
     ).start()
 
     return {

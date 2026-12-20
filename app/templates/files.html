@@ -51,13 +51,8 @@
             border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem;
         }
         .card h2 { font-size: 1.15rem; margin-bottom: 0.5rem; }
-        .status-row {
-            display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 0.25rem;
-        }
-        .status-pill {
-            font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 999px;
-            border: 1px solid var(--border);
-        }
+        .status-row { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 0.25rem; }
+        .status-pill { font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); }
         .status-pill.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.4); }
         .status-pill.warn { background: rgba(233,69,96,0.1); border-color: var(--accent); color: var(--accent); }
         .warning { color: var(--accent); font-size: 0.8rem; margin-bottom: 0.75rem; }
@@ -66,11 +61,10 @@
             flex: 1 1 0; min-width: 0; background: var(--surface);
             border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;
         }
-        .pane h3 { font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--text); }
-        .breadcrumb {
-            font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;
-            word-break: break-all;
-        }
+        .pane h3 { font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+        .pane h3 select { font-size: 0.8rem; padding: 0.1rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); }
+        .search { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; margin-bottom: 0.4rem; background: var(--bg); color: var(--text); }
+        .breadcrumb { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; word-break: break-all; }
         .breadcrumb a { color: var(--accent); cursor: pointer; text-decoration: none; }
         .dir-list { max-height: 340px; overflow-y: auto; border-top: 1px solid var(--border); }
         .entry {
@@ -82,11 +76,13 @@
         .entry.dir .name { color: var(--accent); }
         .entry .meta { color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; }
         .entry.selected { background: rgba(233,69,96,0.08); }
+        .entry .entry-btns { display: flex; gap: 0.3rem; flex-shrink: 0; }
         .mini-btn {
             background: var(--border); color: var(--text); border: none; border-radius: 4px;
             padding: 0.15rem 0.5rem; font-size: 0.7rem; cursor: pointer; white-space: nowrap;
         }
         .mini-btn:hover { border: 1px solid var(--accent); }
+        .mini-btn.danger { background: rgba(233,69,96,0.12); color: var(--accent); }
         .actions { display: flex; gap: 0.5rem; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
         .action-btn {
             background: var(--accent); color: #fff; border: none; border-radius: 6px;
@@ -96,6 +92,7 @@
         .progress { margin-top: 1rem; font-size: 0.85rem; }
         .progress .bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 0.25rem; }
         .progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
+        .library-link { margin-top: 0.5rem; }
         footer { text-align: center; padding: 1.5rem; color: var(--text-muted); }
         footer a { color: var(--text-muted); }
         @media (max-width: 700px) { .panes { flex-direction: column; } }
@@ -138,11 +135,19 @@
             <div class="panes">
                 <div class="pane" id="source-pane">
                     <h3>Source</h3>
+                    <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
                     <div class="breadcrumb" id="src-breadcrumb">…</div>
                     <div class="dir-list" id="src-list">Loading…</div>
                 </div>
                 <div class="pane" id="dest-pane">
-                    <h3>Destination</h3>
+                    <h3>Destination
+                        <select id="dst-root" onchange="onDestRootChange()">
+                            <option value="tv">TV backup</option>
+                            <option value="movies">Movie backup</option>
+                            <option value="dockge">Dockge backup</option>
+                        </select>
+                    </h3>
+                    <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
                     <div class="breadcrumb" id="dst-breadcrumb">…</div>
                     <div class="dir-list" id="dst-list">Loading…</div>
                 </div>
@@ -156,10 +161,11 @@
 
             <div class="actions" style="border-top:1px dashed var(--border);padding-top:0.75rem;">
                 <button class="action-btn" id="dockge-btn" onclick="backupDockge()">🗄 Backup Dockge (stacks + config)</button>
-                <span style="font-size:0.8rem;color:var(--text-muted);">Snapshots the Dockge stacks + config into a timestamped folder on the backup drive.</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);">Snapshots the Dockge stacks + config into a timestamped folder on the Dockge backup drive.</span>
             </div>
 
             <div class="progress" id="progress" style="display:none"></div>
+            <div class="library-link" id="library-link"></div>
         </div>
     </main>
 
@@ -169,10 +175,18 @@
 
     <script>
         var srcRel = "";
+        var dstRoot = "tv";
         var dstRel = "";
         var selectedSrc = "";
         var selectedName = "";
+        var lastSourceName = "";
         var pollTimer = null;
+        var libShows = null;
+        var libMovies = null;
+        var paneData = {
+            source: { data: null, filter: "" },
+            dest: { data: null, filter: "" },
+        };
 
         function onLocaleSelect() {}
 
@@ -201,21 +215,25 @@
             return resp.json();
         }
 
+        function rootKeyFor(kind) {
+            return kind === "source" ? "source" : dstRoot;
+        }
+
         async function loadRoots() {
             var roots = await api("/api/files/roots");
             var html = "";
             var warn = "";
-            ["source", "backup"].forEach(function (k) {
-                var r = roots[k];
-                var label = k === "source" ? "Source" : "Backup";
-                var cls = "ok";
-                var txt = "mounted";
-                if (!r.exists) { cls = "warn"; txt = "not found"; }
-                else if (r.empty) { cls = "warn"; txt = "empty (not mounted?)"; }
-                html +=
-                    '<span class="status-pill ' + cls + '">' + label + ": " + esc(r.root) + " — " + txt + "</span>";
-                if (k === "backup" && (r.empty || !r.exists)) {
-                    warn = "⚠ The backup drive appears empty or missing — is it mounted/powered on?";
+            var src = roots.source;
+            html += pill("Source", src.root, src);
+            if (src.empty || !src.exists) {
+                warn = "⚠ The source drive appears empty or missing.";
+            }
+            Object.keys(roots.backups || {}).forEach(function (k) {
+                var b = roots.backups[k];
+                var label = b.label || k;
+                html += pill(label, b.root, b);
+                if (k === dstRoot && (b.empty || !b.exists)) {
+                    warn = "⚠ " + label + " appears empty or missing — is it mounted/powered on?";
                 }
             });
             document.getElementById("status-row").innerHTML = html;
@@ -224,59 +242,94 @@
             else w.style.display = "none";
         }
 
+        function pill(label, root, r) {
+            var cls = "ok";
+            var txt = "mounted";
+            if (!r.exists) { cls = "warn"; txt = "not found"; }
+            else if (r.empty) { cls = "warn"; txt = "empty (not mounted?)"; }
+            return '<span class="status-pill ' + cls + '">' + label + ": " + esc(root) + " — " + txt + "</span>";
+        }
+
         async function renderPane(kind) {
+            var rootKey = rootKeyFor(kind);
             var rel = kind === "source" ? srcRel : dstRel;
             var listId = kind === "source" ? "src-list" : "dst-list";
             var crumbId = kind === "source" ? "src-breadcrumb" : "dst-breadcrumb";
             var listEl = document.getElementById(listId);
             try {
-                var data = await api("/api/files/list?root=" + kind + "&path=" + encodeURIComponent(rel));
+                var data = await api("/api/files/list?root=" + encodeURIComponent(rootKey) + "&path=" + encodeURIComponent(rel));
+                paneData[kind].data = data;
+
                 var crumb = '<a onclick="navigate(\'' + kind + '\',\'\')">root</a>';
                 if (data.rel) {
                     var parts = data.rel.split("/");
                     var acc = "";
-                    parts.forEach(function (p, i) {
+                    parts.forEach(function (p) {
                         acc = acc ? acc + "/" + p : p;
                         crumb += " / <a onclick=\"navigate('" + kind + "','" + esc(acc) + "')\">" + esc(p) + "</a>";
                     });
                 }
                 document.getElementById(crumbId).innerHTML = crumb;
-
-                var html = "";
-                if (data.parent !== null && data.parent !== undefined) {
-                    html +=
-                        '<div class="entry dir"><span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(data.parent) + '\')">⬆ ..</span></div>';
-                }
-                if (data.entries.length === 0) {
-                    html += '<div class="entry" style="color:var(--text-muted)">Empty</div>';
-                }
-                data.entries.forEach(function (e) {
-                    var childRel = data.rel ? data.rel + "/" + e.name : e.name;
-                    var isSelected = kind === "source" && selectedSrc === childRel;
-                    if (e.type === "dir") {
-                        html +=
-                            '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
-                            '<span class="name" title="Open" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
-                            (kind === "source"
-                                ? '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>'
-                                : "") +
-                            "</div>";
-                    } else {
-                        html +=
-                            '<div class="entry' + (isSelected ? " selected" : "") + '">' +
-                            '<span class="name">📄 ' + esc(e.name) + "</span>" +
-                            '<span class="meta">' + formatBytes(e.size) + "</span>" +
-                            (kind === "source"
-                                ? '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>'
-                                : "") +
-                            "</div>";
-                    }
-                });
-                listEl.innerHTML = html;
+                renderEntries(kind);
             } catch (e) {
                 listEl.innerHTML = '<div class="entry" style="color:var(--accent)">' + esc(e.message) + "</div>";
                 document.getElementById(crumbId).innerHTML = "";
             }
+        }
+
+        function renderEntries(kind) {
+            var data = paneData[kind].data;
+            var listEl = document.getElementById(kind === "source" ? "src-list" : "dst-list");
+            if (!data) return;
+            var filter = paneData[kind].filter.toLowerCase();
+            var entries = data.entries.filter(function (e) {
+                return !filter || e.name.toLowerCase().indexOf(filter) !== -1;
+            });
+
+            var html = "";
+            if (data.parent !== null && data.parent !== undefined && !filter) {
+                html += '<div class="entry dir"><span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(data.parent) + '\')">⬆ ..</span></div>';
+            }
+            if (entries.length === 0) {
+                html += '<div class="entry" style="color:var(--text-muted)">' + (filter ? "No matches" : "Empty") + "</div>";
+            }
+            entries.forEach(function (e) {
+                var childRel = data.rel ? data.rel + "/" + e.name : e.name;
+                var isSelected = kind === "source" && selectedSrc === childRel;
+                var btns = "";
+                if (kind === "source") {
+                    btns += '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>';
+                }
+                btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
+                if (e.type === "dir") {
+                    html +=
+                        '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
+                        '<span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
+                        '<span class="entry-btns">' + btns + "</span>" +
+                        "</div>";
+                } else {
+                    html +=
+                        '<div class="entry' + (isSelected ? " selected" : "") + '">' +
+                        '<span class="name">📄 ' + esc(e.name) + "</span>" +
+                        '<span class="meta">' + formatBytes(e.size) + "</span>" +
+                        '<span class="entry-btns">' + btns + "</span>" +
+                        "</div>";
+                }
+            });
+            listEl.innerHTML = html;
+        }
+
+        function onFilter(kind) {
+            paneData[kind].filter = document.getElementById(kind + "-search").value;
+            renderEntries(kind);
+        }
+
+        function onDestRootChange() {
+            dstRoot = document.getElementById("dst-root").value;
+            dstRel = "";
+            paneData.dest.data = null;
+            renderPane("dest");
+            loadRoots();
         }
 
         function navigate(kind, rel) {
@@ -288,18 +341,20 @@
         function selectSrc(rel, name) {
             selectedSrc = rel;
             selectedName = name;
-            document.getElementById("selected-label").textContent =
-                "Selected: " + name;
+            document.getElementById("selected-label").textContent = "Selected: " + name;
             renderPane("source");
         }
 
         async function startTransfer(move) {
             if (!selectedSrc) { alert("Select a source file or folder first."); return; }
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            lastSourceName = selectedName;
+            document.getElementById("library-link").innerHTML = "";
             var url =
                 "/api/files/" + (move ? "move" : "copy") +
                 "?src_root=source&src_path=" + encodeURIComponent(selectedSrc) +
-                "&dst_root=backup&dst_path=" + encodeURIComponent(dstRel);
+                "&dst_root=" + encodeURIComponent(dstRoot) +
+                "&dst_path=" + encodeURIComponent(dstRel);
             try {
                 await api(url, { method: "POST" });
             } catch (e) {
@@ -320,6 +375,7 @@
             if (p.status === "done") {
                 html = "<strong>✓ Done</strong> — " + p.done_files + " file(s), " + formatBytes(p.done_bytes);
                 clearInterval(pollTimer); pollTimer = null;
+                if (p.operation !== "backup" && lastSourceName) renderLibraryLink(lastSourceName);
             } else if (p.status === "cancelled") {
                 html = "<strong style='color:var(--accent)'>Cancelled.</strong>";
                 clearInterval(pollTimer); pollTimer = null;
@@ -328,11 +384,9 @@
                 clearInterval(pollTimer); pollTimer = null;
             } else if (p.status === "running") {
                 var verb =
-                    p.operation === "move"
-                        ? "Moving"
-                        : p.operation === "backup"
-                        ? "Backing up"
-                        : "Copying";
+                    p.operation === "move" ? "Moving"
+                    : p.operation === "backup" ? "Backing up"
+                    : "Copying";
                 html =
                     "<strong>" + verb + "</strong> " +
                     p.done_files + "/" + p.total_files + " files (" + pct + "%) · " +
@@ -353,6 +407,8 @@
 
         async function backupDockge() {
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            document.getElementById("library-link").innerHTML = "";
+            lastSourceName = "";
             try {
                 await api("/api/files/backup-dockge", { method: "POST" });
             } catch (e) {
@@ -364,13 +420,63 @@
             pollProgress();
         }
 
+        async function deleteEntry(kind, rel, name) {
+            var rootKey = rootKeyFor(kind);
+            if (!confirm("Delete '" + name + "'? This cannot be undone.")) return;
+            try {
+                await api("/api/files/delete?root=" + encodeURIComponent(rootKey) + "&path=" + encodeURIComponent(rel), { method: "DELETE" });
+            } catch (e) {
+                alert("Could not delete: " + e.message);
+                return;
+            }
+            if (kind === "source" && selectedSrc === rel) {
+                selectedSrc = "";
+                selectedName = "";
+                document.getElementById("selected-label").textContent = "";
+            }
+            renderPane(kind);
+        }
+
+        async function ensureLibrary() {
+            if (libShows && libMovies) return;
+            try { libShows = await api("/api/shows?include_hidden=true"); } catch (e) { libShows = []; }
+            try { libMovies = await api("/api/movies"); } catch (e) { libMovies = []; }
+        }
+
+        function matchLibrary(name) {
+            var stripped = String(name || "").replace(/\s*\(\d{4}\)\s*$/, "").trim().toLowerCase();
+            if (!stripped) return null;
+            for (var i = 0; i < (libShows || []).length; i++) {
+                var s = libShows[i];
+                if ((s.title || "").toLowerCase() === stripped) return { type: "show", id: s.id, title: s.title };
+            }
+            for (var j = 0; j < (libMovies || []).length; j++) {
+                var m = libMovies[j];
+                if ((m.title || "").toLowerCase() === stripped) return { type: "movie", id: m.id, title: m.title };
+            }
+            return null;
+        }
+
+        async function renderLibraryLink(name) {
+            await ensureLibrary();
+            var match = matchLibrary(name);
+            var el = document.getElementById("library-link");
+            if (!match) {
+                el.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted);">No matching show/movie found for "' + esc(name) + '".</span>';
+                return;
+            }
+            var href = match.type === "show" ? "/show/" + match.id : "/movie/" + match.id;
+            el.innerHTML =
+                '<a href="' + href + '" style="color:var(--accent);">→ View "' + esc(match.title) + '" detail page</a>';
+        }
+
         // init
         loadRoots().catch(function (e) {
             document.getElementById("status-row").innerHTML =
                 '<span class="status-pill warn">Failed to load roots: ' + esc(e.message) + "</span>";
         });
         renderPane("source");
-        renderPane("backup");
+        renderPane("dest");
     </script>
 </body>
 </html>

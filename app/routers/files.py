@@ -13,13 +13,13 @@ router = APIRouter(prefix="/api/files", tags=["files"])
 
 @router.get("/roots")
 async def get_roots():
-    """Report the configured source/backup roots and their mount status."""
+    """Report the source root and named backup roots plus their mount status."""
     return file_transfer.roots_status()
 
 
 @router.get("/list")
 async def list_directory(
-    root: str = Query("source", description="'source' or 'backup'"),
+    root: str = Query("source", description="'source', 'tv', 'movies' or 'dockge'"),
     path: str = Query("", description="Relative path within the root"),
 ):
     try:
@@ -41,6 +41,22 @@ async def cancel_transfer():
     return {"status": "cancelling"}
 
 
+@router.delete("/delete")
+async def delete_path(
+    root: str = Query("source"),
+    path: str = Query(""),
+):
+    """Delete a file or directory within a root (destructive, use with care)."""
+    try:
+        return file_transfer.delete_path(root, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail=f"Could not delete: {exc}")
+
+
 @router.post("/backup-dockge")
 async def backup_dockge():
     """Snapshot Dockge stacks + config into a timestamped backup directory."""
@@ -54,7 +70,7 @@ async def backup_dockge():
 async def copy_files(
     src_root: str = Query("source"),
     src_path: str = Query(""),
-    dst_root: str = Query("backup"),
+    dst_root: str = Query("tv"),
     dst_path: str = Query(""),
 ):
     return _start(src_root, src_path, dst_root, dst_path, move=False)
@@ -64,7 +80,7 @@ async def copy_files(
 async def move_files(
     src_root: str = Query("source"),
     src_path: str = Query(""),
-    dst_root: str = Query("backup"),
+    dst_root: str = Query("tv"),
     dst_path: str = Query(""),
 ):
     return _start(src_root, src_path, dst_root, dst_path, move=True)

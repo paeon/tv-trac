@@ -72,9 +72,13 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 
 ### Backup & file transfer
 
-- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse two configured drives (source and backup) and copy/move files or folders between them, with live progress and cancellation.
-- **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the backup drive (e.g. `dockge-20261220-131234/`).
-- **Mount detection** — the Files page warns when the backup drive appears empty or missing (e.g. a removable drive that's switched off until needed).
+- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse a source drive and a chosen backup destination, and copy/move files or folders between them, with live progress and cancellation.
+- **Separate backup drives** — three configurable backup destinations (TV, Movies, Dockge) so you can spread backups across different drives, each set via its own `.env` path.
+- **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
+- **Delete** — a 🗑 button on each entry deletes files/folders (e.g. old backups), with confirmation.
+- **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
+- **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the Dockge backup drive (e.g. `dockge-20261220-131234/`).
+- **Mount detection** — the Files page warns when a drive appears empty or missing (e.g. a removable drive that's switched off until needed).
 - **Configurable drives** — source, backup, and Dockge paths are set via `.env` and mounted into the container by `docker-compose.yml`.
 
 ### UI & browsing
@@ -151,7 +155,9 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `MEDIA_HOST_TV_PATH` | Yes (Docker) | `/media/tv` | **Host** path to your TV library (mounted into the container) |
 | `MEDIA_HOST_MOVIES_PATH` | Yes (Docker) | `/media/movies` | **Host** path to your movie library (mounted into the container) |
 | `FILE_SOURCE_HOST_PATH` | No (Docker) | `/mnt/source` | **Host** path to the file-transfer source drive (mounted at `/mnt/source`) |
-| `FILE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup` | **Host** path to the file-transfer backup drive (mounted at `/mnt/backup`) |
+| `TV_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-tv` | **Host** path to the TV backup drive (mounted at `/mnt/backup-tv`) |
+| `MOVIE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-movies` | **Host** path to the movie backup drive (mounted at `/mnt/backup-movies`) |
+| `DOCKGE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-dockge` | **Host** path to the Dockge backup drive (mounted at `/mnt/backup-dockge`) |
 | `DOCKGE_STACKS_HOST_PATH` | No (Docker) | `/opt/stacks` | **Host** path to Dockge stacks (mounted read-only at `/mnt/dockge-stacks`) |
 | `DOCKGE_CONFIG_HOST_PATH` | No (Docker) | `/opt/dockge` | **Host** path to Dockge config (mounted read-only at `/mnt/dockge-config`) |
 | `MEDIA_ROOT` | No | `/media/tv` | **Container** path to TV media (set by compose) |
@@ -197,10 +203,13 @@ TMDB_API_KEY=your_tmdb_api_key_here
 MEDIA_HOST_TV_PATH=/home/tony/server
 MEDIA_HOST_MOVIES_PATH=/home/tony/server/movies
 
-# File transfer: host paths to the source and backup drives
-# (mounted inside the container at /mnt/source and /mnt/backup)
+# File transfer: host path to the source drive (mounted at /mnt/source)
 FILE_SOURCE_HOST_PATH=/mnt/media
-FILE_BACKUP_HOST_PATH=/mnt/backup
+
+# Backup drives (one per destination, mounted at /mnt/backup-*)
+TV_BACKUP_HOST_PATH=/mnt/backup-tv
+MOVIE_BACKUP_HOST_PATH=/mnt/backup-movies
+DOCKGE_BACKUP_HOST_PATH=/mnt/backup-dockge
 
 # Dockge backup: host paths to back up (read-only in the container)
 DOCKGE_STACKS_HOST_PATH=/opt/stacks
@@ -501,13 +510,14 @@ docker compose logs -f tvtrac
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/files/roots` | Source/backup roots and mount status (`exists`, `mounted`, `empty`) |
-| `GET` | `/api/files/list?root=source\|backup&path=...` | List a directory within a root (dirs + files, breadcrumb) |
+| `GET` | `/api/files/roots` | Source + backup roots and mount status (`exists`, `mounted`, `empty`) |
+| `GET` | `/api/files/list?root=source\|tv\|movies\|dockge&path=...` | List a directory within a root (dirs + files, breadcrumb) |
 | `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
-| `POST` | `/api/files/copy?src_root=...&src_path=...&dst_root=...&dst_path=...` | Copy (backup) a file/folder into the destination |
-| `POST` | `/api/files/move?src_root=...&src_path=...&dst_root=...&dst_path=...` | Move (cut/paste) a file/folder into the destination |
-| `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the backup drive |
+| `DELETE` | `/api/files/delete?root=...&path=...` | Delete a file or directory within a root |
+| `POST` | `/api/files/copy?src_root=source&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Copy (backup) a file/folder into the destination |
+| `POST` | `/api/files/move?src_root=source&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+| `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the Dockge backup drive |
 
 ### TheTVDB debug
 

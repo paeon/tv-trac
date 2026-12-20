@@ -19,7 +19,9 @@ class Settings(BaseSettings):
 
     # File transfer roots (container paths, mounted via docker-compose)
     file_source_root: str = "/mnt/source"
-    file_backup_root: str = "/mnt/backup"
+    tv_backup_root: str = "/mnt/backup-tv"
+    movies_backup_root: str = "/mnt/backup-movies"
+    dockge_backup_root: str = "/mnt/backup-dockge"
 
     # Dockge backup sources (container paths, mounted via docker-compose)
     dockge_stacks_root: str = "/mnt/dockge-stacks"
