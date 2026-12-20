@@ -68,10 +68,18 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - **Ended flag** — auto-set from TheTVDB's show `status` (and also settable manually). The **Ended** and **Continuing** filters show the count and let you filter by status. Ended shows still have their missing seasons/episodes reported.
 - **Groups** — create your own named groups (e.g. "Harlan Coben", "Mission Impossible"), assign shows and movies to them, and filter the Shows/Movies listings by group.
 - **Smart groups** — create rule-based groups from metadata (TV: Genre, Network, Country, Language, Status, Year; Movies: Genre, Studio, Country, Language, Year). Pick a field and a value (auto-suggested from your library) and the group auto-populates dynamically on every scan.
+- **Backed up marker** — mark a show/movie as backed up (files offloaded to a backup drive). It shows a `💾 backup` badge in listings but stays fully searchable, so you know not to re-download it.
+
+### Backup & file transfer
+
+- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse two configured drives (source and backup) and copy/move files or folders between them, with live progress and cancellation.
+- **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the backup drive (e.g. `dockge-20261220-131234/`).
+- **Mount detection** — the Files page warns when the backup drive appears empty or missing (e.g. a removable drive that's switched off until needed).
+- **Configurable drives** — source, backup, and Dockge paths are set via `.env` and mounted into the container by `docker-compose.yml`.
 
 ### UI & browsing
 
-- **Three pages** — Shows, Movies, and Recently Aired Episodes.
+- **Four pages** — Shows, Movies, Recently Aired Episodes, and Files (file transfer).
 - **Grid (default) and list views**, toggleable, with larger poster-centric grid cards.
 - **Search-as-you-type** on all pages (with a clear-field button).
 - **Filters** — status (watched/partial/unwatched), watchlist, hidden, ended, continuing, rating (1–5 stars), first-aired/release-date (Upcoming, Last month, Last six months, 1/3/5/10 years, and older), and a "New Content" filter (days since added). Each filter button shows a live **count** of how many items it would return, visible even when inactive.
@@ -305,8 +313,9 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 | **Shows** | Search, filter, sort, switch grid/list, mark watched status, add notes, rate, watchlist, hide/unhide, mark ended, open the detail page |
 | **Movies** | Same as shows, but for movies |
 | **Recently Aired Episodes** | Toggle between Recently Aired (default) and Recently Added, filter by "added in" date range, set the list depth (last N), search, sort, hide watched, paginate, and jump to a show/season/episode |
-| **Show detail** | Poster, overview, IMDb/TVDB links, notes, rating, watchlist/hide/ended toggles, first-aired + last-aired/ended + added dates, collapsible seasons, per-episode watched + calendar dates, groups |
-| **Movie detail** | Poster, overview, IMDb/TMDB links, notes, rating, watchlist/hide toggles, released + added dates, watched + calendar date, groups |
+| **Files** | Browse two drives (source + backup) and copy/move files or folders between them, snapshot the Dockge stacks + config, and watch live progress with cancel |
+| **Show detail** | Poster, overview, IMDb/TVDB links, notes, rating, watchlist/hide/ended/backed-up toggles, first-aired + last-aired/ended + added dates, collapsible seasons, per-episode watched + calendar dates, groups |
+| **Movie detail** | Poster, overview, IMDb/TMDB links, notes, rating, watchlist/hide/backed-up toggles, released + added dates, watched + calendar date, groups |
 
 **Common actions:**
 
@@ -317,6 +326,8 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 - **Change content width** — click the `← 960px →` button in the header to cycle between Normal, Wide, and Full widths.
 - **Hide a show/movie** — from its detail page ("Hide from listings"). Hidden items still appear when searching under **All**, labelled `hidden`, and can be unhidden from there or the detail page.
 - **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hidden groups are removed from the filter dropdown but their shows/movies remain fully searchable and listed.
+- **Mark as backed up** — on a show/movie detail page, toggle "💾 Mark as backed up" after moving its files to a backup drive; it gets a `💾 backup` badge in listings but stays searchable.
+- **Backup / move files** — open the **📁 Files** page to copy or move files between the source and backup drives, or click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
 
 ---
 
