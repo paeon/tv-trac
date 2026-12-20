@@ -659,7 +659,31 @@
             }
 
             function clearFiltersAndBack() {
-                try { localStorage.removeItem("tvtrac_show_state"); } catch (e) {}
+                try {
+                    var prev = {};
+                    try {
+                        prev = JSON.parse(
+                            localStorage.getItem("tvtrac_show_state") || "{}",
+                        );
+                    } catch (e) {}
+                    // Clear all filters but preserve display preferences
+                    // (items-per-page and grid/list view).
+                    localStorage.setItem(
+                        "tvtrac_show_state",
+                        JSON.stringify({
+                            filter: "all",
+                            search: "",
+                            page: 1,
+                            perPage: prev.perPage || 10,
+                            view: prev.view || "grid",
+                            group: "",
+                            sort: "alpha",
+                            date: "",
+                            aired: "",
+                            rating: "0",
+                        }),
+                    );
+                } catch (e) {}
                 window.location.href = "/";
             }
 
