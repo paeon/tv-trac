@@ -2608,6 +2608,10 @@
                 document.getElementById("shows-scanning").style.display = "";
 
                 var el = document.getElementById("shows-list");
+                // Render the scan status as normal block flow (not the grid/list
+                // layout), so the progress text gets the full width and the
+                // cancel button sits fully right.
+                el.className = "";
 
                 // Allow the scan to be cancelled client-side.
                 var scanAbort = new AbortController();
