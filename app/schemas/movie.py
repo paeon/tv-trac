@@ -32,6 +32,7 @@ class MovieOut(BaseModel):
     language: str | None
     hidden: bool
     watchlist: bool
+    backed_up: bool = False
     rating: int
     watched: bool
     watched_at: datetime | None

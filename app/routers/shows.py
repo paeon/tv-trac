@@ -188,6 +188,23 @@ async def toggle_ended(
     return show
 
 
+@router.patch("/{show_id}/backed_up", response_model=ShowOut)
+async def toggle_backed_up(
+    show_id: int,
+    backed_up: bool = True,
+    db: AsyncSession = Depends(get_db),
+):
+    """Mark a show as backed up (files offloaded to a backup drive)."""
+    result = await db.execute(select(Show).where(Show.id == show_id))
+    show = result.scalar_one_or_none()
+    if not show:
+        raise HTTPException(status_code=404, detail="Show not found")
+    show.backed_up = backed_up
+    await db.commit()
+    await db.refresh(show)
+    return show
+
+
 @router.patch("/{show_id}/rating", response_model=ShowOut)
 async def set_rating(
     show_id: int,

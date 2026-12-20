@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     file_source_root: str = "/mnt/source"
     file_backup_root: str = "/mnt/backup"
 
+    # Dockge backup sources (container paths, mounted via docker-compose)
+    dockge_stacks_root: str = "/mnt/dockge-stacks"
+    dockge_config_root: str = "/mnt/dockge-config"
+
     # Scanner behaviour
     skip_release_folders: bool = True
 

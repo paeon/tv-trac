@@ -61,6 +61,7 @@ async def _migrate(conn) -> None:
         "country": "VARCHAR(100)",
         "language": "VARCHAR(100)",
         "status": "VARCHAR(50)",
+        "backed_up": "BOOLEAN NOT NULL DEFAULT 0",
     }
     for col, ctype in show_cols.items():
         if col not in columns:
@@ -75,6 +76,7 @@ async def _migrate(conn) -> None:
         "studio": "VARCHAR(200)",
         "country": "VARCHAR(100)",
         "language": "VARCHAR(100)",
+        "backed_up": "BOOLEAN NOT NULL DEFAULT 0",
     }
     for col, ctype in movie_cols.items():
         if col not in columns:

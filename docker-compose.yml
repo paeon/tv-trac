@@ -22,4 +22,7 @@ services:
       # File transfer source/backup drives (host paths set in .env)
       - ${FILE_SOURCE_HOST_PATH:-/mnt/source}:/mnt/source
       - ${FILE_BACKUP_HOST_PATH:-/mnt/backup}:/mnt/backup
+      # Dockge backup sources (read-only, host paths set in .env)
+      - ${DOCKGE_STACKS_HOST_PATH:-/opt/stacks}:/mnt/dockge-stacks:ro
+      - ${DOCKGE_CONFIG_HOST_PATH:-/opt/dockge}:/mnt/dockge-config:ro
     restart: unless-stopped

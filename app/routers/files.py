@@ -41,6 +41,15 @@ async def cancel_transfer():
     return {"status": "cancelling"}
 
 
+@router.post("/backup-dockge")
+async def backup_dockge():
+    """Snapshot Dockge stacks + config into a timestamped backup directory."""
+    try:
+        return file_transfer.start_backup_dockge()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @router.post("/copy")
 async def copy_files(
     src_root: str = Query("source"),

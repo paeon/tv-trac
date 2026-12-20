@@ -14,6 +14,7 @@ import logging
 import os
 import shutil
 import threading
+from datetime import datetime
 from pathlib import Path
 
 from app.config import settings
@@ -22,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ROOT = Path(settings.file_source_root).resolve()
 BACKUP_ROOT = Path(settings.file_backup_root).resolve()
+DOCKGE_STACKS_ROOT = Path(settings.dockge_stacks_root).resolve()
+DOCKGE_CONFIG_ROOT = Path(settings.dockge_config_root).resolve()
 
 _lock = threading.Lock()
 _state: dict = {
@@ -254,6 +257,75 @@ def start_transfer(
     return {
         "status": "started",
         "operation": _state["operation"],
+        "total_files": total_files,
+        "total_bytes": total_bytes,
+    }
+
+
+def _run_dockge_backup(dest_root: Path) -> None:
+    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    dest = dest_root / f"dockge-{ts}"
+    try:
+        dest.mkdir(parents=True, exist_ok=False)
+        for src, sub in (
+            (DOCKGE_STACKS_ROOT, "stacks"),
+            (DOCKGE_CONFIG_ROOT, "config"),
+        ):
+            if src.is_dir():
+                shutil.copytree(
+                    src, dest / sub, copy_function=_copy_file, dirs_exist_ok=True
+                )
+        with _lock:
+            _state["status"] = "done"
+            _state["current"] = str(dest)
+    except TransferCancelled:
+        with _lock:
+            _state["status"] = "cancelled"
+        try:
+            if dest.exists():
+                shutil.rmtree(dest)
+        except OSError:
+            logger.warning("Could not clean up partial backup %s", dest)
+    except Exception as exc:  # surface any failure to the UI
+        logger.exception("Dockge backup failed")
+        with _lock:
+            _state["status"] = "error"
+            _state["current"] = str(exc)
+    finally:
+        with _lock:
+            _state["active"] = False
+
+
+def start_backup_dockge() -> dict:
+    """Snapshot the Dockge stacks and config into a timestamped backup dir."""
+    with _lock:
+        if _state["active"]:
+            raise RuntimeError("A transfer is already in progress")
+        _reset_state()
+        _state["active"] = True
+        _state["operation"] = "backup"
+        _state["status"] = "running"
+        _state["current"] = "Dockge backup"
+
+    total_files = 0
+    total_bytes = 0
+    for src in (DOCKGE_STACKS_ROOT, DOCKGE_CONFIG_ROOT):
+        if src.is_dir():
+            files, bytes_ = _count(src)
+            total_files += files
+            total_bytes += bytes_
+
+    with _lock:
+        _state["total_files"] = total_files
+        _state["total_bytes"] = total_bytes
+
+    threading.Thread(
+        target=_run_dockge_backup, args=(BACKUP_ROOT,), daemon=True
+    ).start()
+
+    return {
+        "status": "started",
+        "operation": "backup",
         "total_files": total_files,
         "total_bytes": total_bytes,
     }

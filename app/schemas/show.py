@@ -88,6 +88,7 @@ class ShowOut(BaseModel):
     ended: bool
     hidden: bool
     watchlist: bool
+    backed_up: bool = False
     rating: int
     part_watched: str
     deleted: bool

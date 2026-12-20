@@ -1895,6 +1895,9 @@
                             (s.ended
                                 ? ' <span style="background:#e8edf5;color:#4a5a72;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Marked as ended — no more seasons/episodes">ended</span>'
                                 : "") +
+                            (s.backed_up
+                                ? ' <span style="background:#e8d9b0;color:#6b5200;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Files offloaded to backup drive">💾 backup</span>'
+                                : "") +
                             (s.first_aired
                                 ? ' <span style="color:var(--text-muted);font-size:0.8rem;">' +
                                   formatDateLong(s.first_aired) +
@@ -1970,6 +1973,9 @@
                                 : "") +
                             (s.ended
                                 ? ' <span style="background:#e8edf5;color:#4a5a72;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Marked as ended — no more seasons/episodes">ended</span>'
+                                : "") +
+                            (s.backed_up
+                                ? ' <span style="background:#e8d9b0;color:#6b5200;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Files offloaded to backup drive">💾 backup</span>'
                                 : "") +
                             "</div>" +
                             '<span class="badge ' +
@@ -2426,6 +2432,9 @@
                             (m.watchlist
                                 ? ' <span style="background:#f1c40f;color:#000;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;">WL</span>'
                                 : "") +
+                            (m.backed_up
+                                ? ' <span style="background:#e8d9b0;color:#6b5200;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Files offloaded to backup drive">💾 backup</span>'
+                                : "") +
                             "</div>" +
                             '<span class="badge ' +
                             (m.watched ? "badge-watched" : "badge-unwatched") +
@@ -2474,6 +2483,9 @@
                                 ? " (" + m.first_aired.substring(0, 4) + ")"
                                 : "") +
                             "</strong>" +
+                            (m.backed_up
+                                ? ' <span style="background:#e8d9b0;color:#6b5200;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Files offloaded to backup drive">💾 backup</span>'
+                                : "") +
                             (m.first_aired
                                 ? ' <span style="color:var(--text-muted);font-size:0.8rem;">' +
                                   formatDateLong(m.first_aired) +

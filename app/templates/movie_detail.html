@@ -272,6 +272,7 @@
                             '<button onclick="toggleWatched(' + m.id + ',' + (!m.watched) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">' + (m.watched ? 'Mark unwatched' : 'Mark watched') + '</button>' +
                             '<button onclick="toggleWatchlist(' + m.id + ',' + (!m.watchlist) + ')" style="' + (m.watchlist ? 'background:var(--accent);color:#fff;' : 'background:var(--border);color:var(--text);') + 'border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">' + (m.watchlist ? '★ On Watchlist' : '☆ Add to Watchlist') + '</button>' +
                             '<button onclick="toggleHidden(' + m.id + ',' + (!m.hidden) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">' + (m.hidden ? 'Unhide from listings' : 'Hide from listings') + '</button>' +
+                            '<button onclick="toggleBackedUp(' + m.id + ',' + (!m.backed_up) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">' + (m.backed_up ? '💾 On backup' : 'Mark as backed up') + '</button>' +
                         '</div>' +
                         '<div style="margin-top:0.75rem;">' +
                             '<span style="font-size:0.8rem;color:var(--text-muted);margin-right:0.5rem;">Rating:</span>' +
@@ -523,6 +524,7 @@
             async function toggleWatched(id, watched) { await fetch('/api/movies/' + id + '/watch?watched=' + watched, {method:'PATCH'}); loadDetail(); }
             async function toggleWatchlist(id, w) { await fetch('/api/movies/' + id + '/watchlist?watchlist=' + w, {method:'PATCH'}); loadDetail(); }
             async function toggleHidden(id, h) { await fetch('/api/movies/' + id + '/hidden?hidden=' + h, {method:'PATCH'}); loadDetail(); }
+            async function toggleBackedUp(id, b) { await fetch('/api/movies/' + id + '/backed_up?backed_up=' + b, {method:'PATCH'}); loadDetail(); }
             async function setRating(id, r) { await fetch('/api/movies/' + id + '/rating?rating=' + r, {method:'PATCH'}); loadDetail(); }
 
             function editNotes(ev) {

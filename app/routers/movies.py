@@ -146,6 +146,23 @@ async def toggle_watchlist(
     return movie
 
 
+@router.patch("/{movie_id}/backed_up", response_model=MovieOut)
+async def toggle_backed_up(
+    movie_id: int,
+    backed_up: bool = True,
+    db: AsyncSession = Depends(get_db),
+):
+    """Mark a movie as backed up (files offloaded to a backup drive)."""
+    result = await db.execute(select(Movie).where(Movie.id == movie_id))
+    movie = result.scalar_one_or_none()
+    if not movie:
+        raise HTTPException(status_code=404, detail="Movie not found")
+    movie.backed_up = backed_up
+    await db.commit()
+    await db.refresh(movie)
+    return movie
+
+
 @router.patch("/{movie_id}/rating", response_model=MovieOut)
 async def set_rating(
     movie_id: int,

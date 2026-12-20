@@ -407,6 +407,7 @@
                             '<button onclick="toggleWatchlist(' + show.id + ',' + (!show.watchlist) + ')" style="'+(show.watchlist?'background:var(--accent);color:#fff;':'background:var(--border);color:var(--text);')+'border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">'+(show.watchlist?'★ On Watchlist':'☆ Add to Watchlist')+'</button>' +
                             '<button onclick="toggleHidden(' + show.id + ',' + (!show.hidden) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">'+(show.hidden?'Unhide from listings':'Hide from listings')+'</button>' +
                             '<button onclick="toggleEnded(' + show.id + ',' + (!show.ended) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">'+(show.ended?'Mark as ongoing':'Mark as ended')+'</button>' +
+                            '<button onclick="toggleBackedUp(' + show.id + ',' + (!show.backed_up) + ')" style="background:var(--border);color:var(--text);border:none;padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">'+(show.backed_up?'💾 On backup':'Mark as backed up')+'</button>' +
                             '<a href="/" title="Back to shows (keep filters)" style="display:inline-flex;align-items:center;background:none;border:1px solid var(--border);color:var(--text);padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;text-decoration:none;">← Back to shows</a>' +
                             '<button onclick="clearFiltersAndBack()" title="Clear filters and show all shows" style="background:none;border:1px solid var(--border);color:var(--text);padding:0.3rem 0.9rem;border-radius:4px;font-size:0.75rem;cursor:pointer;">✕ Clear filters &amp; back</button>' +
                         '</div>' +
@@ -655,6 +656,11 @@
 
             async function toggleEnded(showId, ended) {
                 await fetch('/api/shows/'+showId+'/ended?ended='+ended, {method:'PATCH'});
+                loadDetail();
+            }
+
+            async function toggleBackedUp(showId, backedUp) {
+                await fetch('/api/shows/'+showId+'/backed_up?backed_up='+backedUp, {method:'PATCH'});
                 loadDetail();
             }
 

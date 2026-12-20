@@ -144,6 +144,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `MEDIA_HOST_MOVIES_PATH` | Yes (Docker) | `/media/movies` | **Host** path to your movie library (mounted into the container) |
 | `FILE_SOURCE_HOST_PATH` | No (Docker) | `/mnt/source` | **Host** path to the file-transfer source drive (mounted at `/mnt/source`) |
 | `FILE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup` | **Host** path to the file-transfer backup drive (mounted at `/mnt/backup`) |
+| `DOCKGE_STACKS_HOST_PATH` | No (Docker) | `/opt/stacks` | **Host** path to Dockge stacks (mounted read-only at `/mnt/dockge-stacks`) |
+| `DOCKGE_CONFIG_HOST_PATH` | No (Docker) | `/opt/dockge` | **Host** path to Dockge config (mounted read-only at `/mnt/dockge-config`) |
 | `MEDIA_ROOT` | No | `/media/tv` | **Container** path to TV media (set by compose) |
 | `MEDIA_ROOT_MOVIES` | No | `/media/movies` | **Container** path to movie media (set by compose) |
 | `DATABASE_URL` | No | `sqlite+aiosqlite:///./data/tvtrac.db` | SQLAlchemy database URL |
@@ -327,10 +329,10 @@ The data model:
 
 | Table | Key fields |
 |---|---|
-| `shows` | `title`, `tvdb_id`, `tvdb_slug`, `overview`, `poster_path`, `first_aired`, `last_aired`, `notes`, `imdb_id`, `genres`, `network`, `country`, `language`, `status`, `missing_count`, `missing_details`, `missing_season_count`, `ended`, `hidden`, `watchlist`, `rating`, `part_watched`, `deleted`, `created_at`, `updated_at` |
+| `shows` | `title`, `tvdb_id`, `tvdb_slug`, `overview`, `poster_path`, `first_aired`, `last_aired`, `notes`, `imdb_id`, `genres`, `network`, `country`, `language`, `status`, `missing_count`, `missing_details`, `missing_season_count`, `ended`, `hidden`, `watchlist`, `backed_up`, `rating`, `part_watched`, `deleted`, `created_at`, `updated_at` |
 | `seasons` | `show_id`, `season_number`, `poster_path`, `part_watched`, `created_at` |
 | `episodes` | `season_id`, `episode_number`, `title`, `overview`, `air_date`, `runtime`, `watched`, `watched_at`, `file_path`, `image_path`, `created_at` |
-| `movies` | `title`, `tmdb_id`, `overview`, `poster_path`, `first_aired`, `runtime`, `notes`, `imdb_id`, `genres`, `studio`, `country`, `language`, `hidden`, `watchlist`, `rating`, `watched`, `watched_at`, `file_path`, `deleted`, `created_at`, `updated_at` |
+| `movies` | `title`, `tmdb_id`, `overview`, `poster_path`, `first_aired`, `runtime`, `notes`, `imdb_id`, `genres`, `studio`, `country`, `language`, `hidden`, `watchlist`, `backed_up`, `rating`, `watched`, `watched_at`, `file_path`, `deleted`, `created_at`, `updated_at` |
 | `groups` | `id`, `name` (unique), `created_at`, `kind` (`manual`/`smart`), `smart_field`, `smart_value` |
 | `show_groups` | `show_id`, `group_id` (join table) |
 | `movie_groups` | `movie_id`, `group_id` (join table) |
@@ -424,6 +426,7 @@ docker compose logs -f tvtrac
 | `PATCH` | `/api/shows/{id}/imdb?imdb_id=...` | Set/clear IMDb ID |
 | `PATCH` | `/api/shows/{id}/hidden?hidden=true` | Hide/unhide |
 | `PATCH` | `/api/shows/{id}/ended?ended=true` | Mark as ended/ongoing |
+| `PATCH` | `/api/shows/{id}/backed_up?backed_up=true` | Mark as backed up (files on backup drive) |
 | `PATCH` | `/api/shows/{id}/watchlist?watchlist=true` | Add/remove from watchlist |
 | `PATCH` | `/api/shows/{id}/rating?rating=3` | Set 0–5 rating |
 | `POST` | `/api/shows/{id}/groups/{group_id}` | Add show to a group |
@@ -441,6 +444,7 @@ docker compose logs -f tvtrac
 | `PATCH` | `/api/movies/{id}/imdb?imdb_id=...` | Set/clear IMDb ID |
 | `PATCH` | `/api/movies/{id}/hidden?hidden=true` | Hide/unhide |
 | `PATCH` | `/api/movies/{id}/watchlist?watchlist=true` | Add/remove from watchlist |
+| `PATCH` | `/api/movies/{id}/backed_up?backed_up=true` | Mark as backed up (files on backup drive) |
 | `PATCH` | `/api/movies/{id}/rating?rating=3` | Set 0–5 rating |
 | `POST` | `/api/movies/{id}/groups/{group_id}` | Add movie to a group |
 | `DELETE` | `/api/movies/{id}/groups/{group_id}` | Remove movie from a group |
@@ -483,6 +487,7 @@ docker compose logs -f tvtrac
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
 | `POST` | `/api/files/copy?src_root=...&src_path=...&dst_root=...&dst_path=...` | Copy (backup) a file/folder into the destination |
 | `POST` | `/api/files/move?src_root=...&src_path=...&dst_root=...&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+| `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the backup drive |
 
 ### TheTVDB debug
 

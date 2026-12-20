@@ -47,6 +47,7 @@ class Show(Base):
         String(10), default="unwatched", nullable=False
     )
     deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    backed_up: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, nullable=False)

@@ -154,6 +154,11 @@
                 <span id="selected-label" style="font-size:0.8rem;color:var(--text-muted);"></span>
             </div>
 
+            <div class="actions" style="border-top:1px dashed var(--border);padding-top:0.75rem;">
+                <button class="action-btn" id="dockge-btn" onclick="backupDockge()">🗄 Backup Dockge (stacks + config)</button>
+                <span style="font-size:0.8rem;color:var(--text-muted);">Snapshots the Dockge stacks + config into a timestamped folder on the backup drive.</span>
+            </div>
+
             <div class="progress" id="progress" style="display:none"></div>
         </div>
     </main>
@@ -322,8 +327,14 @@
                 html = "<strong style='color:var(--accent)'>Error:</strong> " + esc(p.current);
                 clearInterval(pollTimer); pollTimer = null;
             } else if (p.status === "running") {
+                var verb =
+                    p.operation === "move"
+                        ? "Moving"
+                        : p.operation === "backup"
+                        ? "Backing up"
+                        : "Copying";
                 html =
-                    "<strong>" + (p.operation === "move" ? "Moving" : "Copying") + "</strong> " +
+                    "<strong>" + verb + "</strong> " +
                     p.done_files + "/" + p.total_files + " files (" + pct + "%) · " +
                     formatBytes(p.done_bytes) + " / " + formatBytes(p.total_bytes) +
                     (p.current ? " — " + esc(p.current) : "") +
@@ -337,6 +348,19 @@
 
         async function cancelTransfer() {
             await api("/api/files/cancel", { method: "POST" });
+            pollProgress();
+        }
+
+        async function backupDockge() {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            try {
+                await api("/api/files/backup-dockge", { method: "POST" });
+            } catch (e) {
+                alert("Could not start backup: " + e.message);
+                return;
+            }
+            document.getElementById("progress").style.display = "";
+            pollTimer = setInterval(pollProgress, 500);
             pollProgress();
         }
 
