@@ -13,13 +13,13 @@ router = APIRouter(prefix="/api/files", tags=["files"])
 
 @router.get("/roots")
 async def get_roots():
-    """Report the source root and named backup roots plus their mount status."""
+    """Report the media source roots and named backup roots plus their mount status."""
     return file_transfer.roots_status()
 
 
 @router.get("/list")
 async def list_directory(
-    root: str = Query("source", description="'source', 'tv', 'movies' or 'dockge'"),
+    root: str = Query("src-tv", description="'src-tv', 'src-movies', 'tv', 'movies' or 'dockge'"),
     path: str = Query("", description="Relative path within the root"),
 ):
     try:
@@ -43,7 +43,7 @@ async def cancel_transfer():
 
 @router.delete("/delete")
 async def delete_path(
-    root: str = Query("source"),
+    root: str = Query("src-tv"),
     path: str = Query(""),
 ):
     """Delete a file or directory within a root (destructive, use with care)."""
@@ -68,7 +68,7 @@ async def backup_dockge():
 
 @router.post("/copy")
 async def copy_files(
-    src_root: str = Query("source"),
+    src_root: str = Query("src-tv"),
     src_path: str = Query(""),
     dst_root: str = Query("tv"),
     dst_path: str = Query(""),
@@ -78,7 +78,7 @@ async def copy_files(
 
 @router.post("/move")
 async def move_files(
-    src_root: str = Query("source"),
+    src_root: str = Query("src-tv"),
     src_path: str = Query(""),
     dst_root: str = Query("tv"),
     dst_path: str = Query(""),

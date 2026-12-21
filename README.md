@@ -72,14 +72,14 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 
 ### Backup & file transfer
 
-- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse a source drive and a chosen backup destination, and copy/move files or folders between them, with live progress and cancellation.
+- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse a media source (TV or Movies) and a chosen backup destination, and copy/move files or folders between them, with live progress and cancellation.
 - **Separate backup drives** — three configurable backup destinations (TV, Movies, Dockge) so you can spread backups across different drives, each set via its own `.env` path.
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Delete** — a 🗑 button on each entry deletes files/folders (e.g. old backups), with confirmation.
 - **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
 - **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the Dockge backup drive (e.g. `dockge-20261220-131234/`).
 - **Mount detection** — the Files page checks whether each drive lives on a separate filesystem (i.e. actually mounted) versus an empty auto-created directory, and reports `mounted`, `mounted (empty)`, or `not mounted`.
-- **Configurable drives** — source, backup, and Dockge paths are set via `.env` and mounted into the container by `docker-compose.yml`.
+- **Configurable drives** — the media libraries act as sources, and backup + Dockge paths are set via `.env` and mounted into the container by `docker-compose.yml`.
 
 ### UI & browsing
 
@@ -154,7 +154,6 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `TMDB_API_KEY` | Yes | — | TMDB API key (movie metadata) |
 | `MEDIA_HOST_TV_PATH` | Yes (Docker) | `/media/tv` | **Host** path to your TV library (mounted into the container) |
 | `MEDIA_HOST_MOVIES_PATH` | Yes (Docker) | `/media/movies` | **Host** path to your movie library (mounted into the container) |
-| `FILE_SOURCE_HOST_PATH` | No (Docker) | `/mnt/source` | **Host** path to the file-transfer source drive (mounted at `/mnt/source`) |
 | `TV_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-tv` | **Host** path to the TV backup drive (mounted at `/mnt/backup-tv`) |
 | `MOVIE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-movies` | **Host** path to the movie backup drive (mounted at `/mnt/backup-movies`) |
 | `DOCKGE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-dockge` | **Host** path to the Dockge backup drive (mounted at `/mnt/backup-dockge`) |
@@ -173,7 +172,7 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 
 > **Note:** `MEDIA_HOST_TV_PATH` and `MEDIA_HOST_MOVIES_PATH` are used only by Docker Compose for the volume mounts. Inside the container the media is always at `/media/tv` and `/media/movies` (see `MEDIA_ROOT` / `MEDIA_ROOT_MOVIES`).
 
-> **File transfer permissions:** the source and backup drives are mounted read-write and must be writable by the container's `user: "1000:1000"` (same as **Fix Titles**). A removable backup drive that is switched off will be auto-created as an empty directory — the Files page warns when it is empty/not mounted, and `sudo chown -R <uid>:<gid>` the mount points if you get permission errors.
+> **File transfer permissions:** the media libraries act as the **source** drive (read-write), and the backup drives are mounted read-write; all must be writable by the container's `user: "1000:1000"` (same as **Fix Titles**). A removable backup drive that is switched off will be auto-created as an empty directory — the Files page warns when it is empty/not mounted, and `sudo chown -R <uid>:<gid>` the mount points if you get permission errors.
 
 ---
 
@@ -200,11 +199,9 @@ TVDB_PIN=
 TMDB_API_KEY=your_tmdb_api_key_here
 
 # Host paths to your media (mounted inside the container at /media/tv and /media/movies)
+# These double as the file-transfer SOURCE drives (TV / Movies).
 MEDIA_HOST_TV_PATH=/home/tony/server
 MEDIA_HOST_MOVIES_PATH=/home/tony/server/movies
-
-# File transfer: host path to the source drive (mounted at /mnt/source)
-FILE_SOURCE_HOST_PATH=/mnt/media
 
 # Backup drives (one per destination, mounted at /mnt/backup-*)
 TV_BACKUP_HOST_PATH=/mnt/backup-tv
@@ -510,13 +507,13 @@ docker compose logs -f tvtrac
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/files/roots` | Source + backup roots and mount status (`exists`, `mounted`, `empty`) |
-| `GET` | `/api/files/list?root=source\|tv\|movies\|dockge&path=...` | List a directory within a root (dirs + files, breadcrumb) |
+| `GET` | `/api/files/roots` | Source (TV/Movies) + backup roots and mount status (`exists`, `mounted`, `empty`) |
+| `GET` | `/api/files/list?root=src-tv\|src-movies\|tv\|movies\|dockge&path=...` | List a directory within a root (dirs + files, breadcrumb) |
 | `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
 | `DELETE` | `/api/files/delete?root=...&path=...` | Delete a file or directory within a root |
-| `POST` | `/api/files/copy?src_root=source&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Copy (backup) a file/folder into the destination |
-| `POST` | `/api/files/move?src_root=source&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+| `POST` | `/api/files/copy?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Copy (backup) a file/folder into the destination |
+| `POST` | `/api/files/move?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Move (cut/paste) a file/folder into the destination |
 | `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the Dockge backup drive |
 
 ### TheTVDB debug

@@ -1,12 +1,12 @@
 """
 File transfer between a source drive and multiple backup drives.
 
-The app can browse directories within the source root and three named backup
-roots (TV, Movies, Dockge), run copy (backup) or move (cut/paste) operations in
-the background, delete files/directories, and snapshot the Dockge stacks +
-config into a timestamped folder. Because file I/O can block the event loop, the
-actual copy runs in a daemon thread and the endpoints poll a small in-memory
-progress store.
+The app can browse directories within two media source roots (TV, Movies) and
+three named backup roots (TV, Movies, Dockge), run copy (backup) or move
+(cut/paste) operations in the background, delete files/directories, and
+snapshot the Dockge stacks + config into a timestamped folder. Because file
+I/O can block the event loop, the actual copy runs in a daemon thread and the
+endpoints poll a small in-memory progress store.
 """
 
 from __future__ import annotations
@@ -22,9 +22,16 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-SOURCE_ROOT = Path(settings.file_source_root).resolve()
 DOCKGE_STACKS_ROOT = Path(settings.dockge_stacks_root).resolve()
 DOCKGE_CONFIG_ROOT = Path(settings.dockge_config_root).resolve()
+
+# Source roots reuse the media library mounts (already writable by UID 1000).
+SOURCE_ROOTS = {
+    "src-tv": Path(settings.media_root).resolve(),
+    "src-movies": Path(settings.media_root_movies).resolve(),
+}
+
+SOURCE_LABELS = {"src-tv": "TV library", "src-movies": "Movie library"}
 
 # Named backup destinations, each on its own (configurable) drive.
 BACKUP_ROOTS = {
@@ -54,8 +61,8 @@ class TransferCancelled(Exception):
 
 
 def _root_for(key: str) -> Path:
-    if key == "source":
-        return SOURCE_ROOT
+    if key in SOURCE_ROOTS:
+        return SOURCE_ROOTS[key]
     if key in BACKUP_ROOTS:
         return BACKUP_ROOTS[key]
     raise ValueError(f"Unknown root: {key}")
@@ -94,10 +101,15 @@ def _is_separate_fs(path: Path) -> bool:
 
 
 def roots_status() -> dict:
-    """Report whether each configured root is present, on a separate
-    filesystem (i.e. actually mounted), and non-empty."""
+    """Report whether each configured root is present, mounted, and non-empty.
 
-    def check(root: Path) -> dict:
+    Sources are bind-mounted media libraries (always present when the container
+    runs), while backups live on separate external drives that may be switched
+    off. For backups, an auto-created empty directory on the app's own
+    filesystem indicates the drive is not actually mounted.
+    """
+
+    def check(root: Path, *, separate_fs: bool) -> dict:
         exists = root.is_dir()
         empty = True
         if exists:
@@ -105,16 +117,23 @@ def roots_status() -> dict:
                 empty = not any(root.iterdir())
             except OSError:
                 empty = True
+        mounted = exists and (not separate_fs or _is_separate_fs(root))
         return {
             "root": str(root),
             "exists": exists,
-            "mounted": exists and _is_separate_fs(root),
+            "mounted": mounted,
             "empty": empty,
         }
 
-    backups = {key: check(root) for key, root in BACKUP_ROOTS.items()}
-    backups = {key: {**v, "label": BACKUP_LABELS[key]} for key, v in backups.items()}
-    return {"source": check(SOURCE_ROOT), "backups": backups}
+    sources = {
+        key: {**check(root, separate_fs=False), "label": SOURCE_LABELS[key]}
+        for key, root in SOURCE_ROOTS.items()
+    }
+    backups = {
+        key: {**check(root, separate_fs=True), "label": BACKUP_LABELS[key]}
+        for key, root in BACKUP_ROOTS.items()
+    }
+    return {"sources": sources, "backups": backups}
 
 
 def list_dir(root_key: str, relpath: str = "") -> dict:

@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     media_root: str = "/media/tv"
     media_root_movies: str = "/media/movies"
 
-    # File transfer roots (container paths, mounted via docker-compose)
-    file_source_root: str = "/mnt/source"
+    # File transfer roots (container paths, mounted via docker-compose).
+    # Sources reuse the media mounts; backups are separate drives.
     tv_backup_root: str = "/mnt/backup-tv"
     movies_backup_root: str = "/mnt/backup-movies"
     dockge_backup_root: str = "/mnt/backup-dockge"

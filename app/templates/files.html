@@ -134,7 +134,12 @@
 
             <div class="panes">
                 <div class="pane" id="source-pane">
-                    <h3>Source</h3>
+                    <h3>Source
+                        <select id="src-root" onchange="onSrcRootChange()">
+                            <option value="src-tv">TV library</option>
+                            <option value="src-movies">Movie library</option>
+                        </select>
+                    </h3>
                     <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
                     <div class="breadcrumb" id="src-breadcrumb">…</div>
                     <div class="dir-list" id="src-list">Loading…</div>
@@ -175,6 +180,7 @@
 
     <script>
         var srcRel = "";
+        var srcRoot = "src-tv";
         var dstRoot = "tv";
         var dstRel = "";
         var selectedSrc = "";
@@ -216,18 +222,17 @@
         }
 
         function rootKeyFor(kind) {
-            return kind === "source" ? "source" : dstRoot;
+            return kind === "source" ? srcRoot : dstRoot;
         }
 
         async function loadRoots() {
             var roots = await api("/api/files/roots");
             var html = "";
             var warn = "";
-            var src = roots.source;
-            html += pill("Source", src.root, src);
-            if (!src.mounted) {
-                warn = "⚠ The source drive is not mounted.";
-            }
+            Object.keys(roots.sources || {}).forEach(function (k) {
+                var s = roots.sources[k];
+                html += pill(s.label || k, s.root, s);
+            });
             Object.keys(roots.backups || {}).forEach(function (k) {
                 var b = roots.backups[k];
                 var label = b.label || k;
@@ -333,6 +338,17 @@
             loadRoots();
         }
 
+        function onSrcRootChange() {
+            srcRoot = document.getElementById("src-root").value;
+            srcRel = "";
+            selectedSrc = "";
+            selectedName = "";
+            paneData.source.data = null;
+            document.getElementById("selected-label").textContent = "";
+            renderPane("source");
+            loadRoots();
+        }
+
         function navigate(kind, rel) {
             if (kind === "source") srcRel = rel;
             else dstRel = rel;
@@ -353,7 +369,8 @@
             document.getElementById("library-link").innerHTML = "";
             var url =
                 "/api/files/" + (move ? "move" : "copy") +
-                "?src_root=source&src_path=" + encodeURIComponent(selectedSrc) +
+                "?src_root=" + encodeURIComponent(srcRoot) +
+                "&src_path=" + encodeURIComponent(selectedSrc) +
                 "&dst_root=" + encodeURIComponent(dstRoot) +
                 "&dst_path=" + encodeURIComponent(dstRel);
             try {
