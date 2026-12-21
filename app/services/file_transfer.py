@@ -70,8 +70,32 @@ def _resolve(root: Path, relpath: str) -> Path:
     return p
 
 
+# Reference filesystem device: /app/data is bind-mounted from the host's root
+# filesystem, so a root whose device differs lives on a separate (external) drive.
+_DATA_DEV = None
+try:
+    _DATA_DEV = os.stat("/app/data").st_dev
+except OSError:
+    pass
+
+
+def _is_separate_fs(path: Path) -> bool:
+    """True if `path` is on a different filesystem than the app data dir.
+
+    This distinguishes a genuinely-mounted external drive from the empty
+    directory Docker auto-creates when the drive isn't present.
+    """
+    if _DATA_DEV is None:
+        return False
+    try:
+        return os.stat(str(path)).st_dev != _DATA_DEV
+    except OSError:
+        return False
+
+
 def roots_status() -> dict:
-    """Report whether each configured root is present/mounted and non-empty."""
+    """Report whether each configured root is present, on a separate
+    filesystem (i.e. actually mounted), and non-empty."""
 
     def check(root: Path) -> dict:
         exists = root.is_dir()
@@ -84,7 +108,7 @@ def roots_status() -> dict:
         return {
             "root": str(root),
             "exists": exists,
-            "mounted": exists and os.path.ismount(str(root)),
+            "mounted": exists and _is_separate_fs(root),
             "empty": empty,
         }
 

@@ -78,7 +78,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - **Delete** — a 🗑 button on each entry deletes files/folders (e.g. old backups), with confirmation.
 - **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
 - **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the Dockge backup drive (e.g. `dockge-20261220-131234/`).
-- **Mount detection** — the Files page warns when a drive appears empty or missing (e.g. a removable drive that's switched off until needed).
+- **Mount detection** — the Files page checks whether each drive lives on a separate filesystem (i.e. actually mounted) versus an empty auto-created directory, and reports `mounted`, `mounted (empty)`, or `not mounted`.
 - **Configurable drives** — source, backup, and Dockge paths are set via `.env` and mounted into the container by `docker-compose.yml`.
 
 ### UI & browsing

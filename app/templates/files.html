@@ -225,15 +225,15 @@
             var warn = "";
             var src = roots.source;
             html += pill("Source", src.root, src);
-            if (src.empty || !src.exists) {
-                warn = "⚠ The source drive appears empty or missing.";
+            if (!src.mounted) {
+                warn = "⚠ The source drive is not mounted.";
             }
             Object.keys(roots.backups || {}).forEach(function (k) {
                 var b = roots.backups[k];
                 var label = b.label || k;
                 html += pill(label, b.root, b);
-                if (k === dstRoot && (b.empty || !b.exists)) {
-                    warn = "⚠ " + label + " appears empty or missing — is it mounted/powered on?";
+                if (k === dstRoot && !b.mounted) {
+                    warn = "⚠ " + label + " is not mounted (drive switched off?).";
                 }
             });
             document.getElementById("status-row").innerHTML = html;
@@ -246,7 +246,8 @@
             var cls = "ok";
             var txt = "mounted";
             if (!r.exists) { cls = "warn"; txt = "not found"; }
-            else if (r.empty) { cls = "warn"; txt = "empty (not mounted?)"; }
+            else if (!r.mounted) { cls = "warn"; txt = "not mounted"; }
+            else if (r.empty) { txt = "mounted (empty)"; }
             return '<span class="status-pill ' + cls + '">' + label + ": " + esc(root) + " — " + txt + "</span>";
         }
 
