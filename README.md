@@ -73,7 +73,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 ### Backup & file transfer
 
 - **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse a media source (TV or Movies) and a chosen backup destination, and copy/move files or folders between them, with live progress and cancellation.
-- **Separate backup drives** — three configurable backup destinations (TV, Movies, Dockge) so you can spread backups across different drives, each set via its own `.env` path.
+- **Separate backup drives** — five configurable backup destinations (TV, Movies, Dockge, Kodi TV, Kodi Movies) so you can spread backups across different drives (including SMB/Kodi shares), each set via its own `.env` path.
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Delete** — a 🗑 button on each entry deletes files/folders (e.g. old backups), with confirmation.
 - **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
@@ -157,6 +157,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `TV_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-tv` | **Host** path to the TV backup drive (mounted at `/mnt/backup-tv`) |
 | `MOVIE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-movies` | **Host** path to the movie backup drive (mounted at `/mnt/backup-movies`) |
 | `DOCKGE_BACKUP_HOST_PATH` | No (Docker) | `/mnt/backup-dockge` | **Host** path to the Dockge backup drive (mounted at `/mnt/backup-dockge`) |
+| `KODI_TV_HOST_PATH` | No (Docker) | `/mnt/kodi-tv` | **Host** path to an optional Kodi/SMB TV share (mounted at `/mnt/kodi-tv`) |
+| `KODI_MOVIES_HOST_PATH` | No (Docker) | `/mnt/kodi-movies` | **Host** path to an optional Kodi/SMB movies share (mounted at `/mnt/kodi-movies`) |
 | `DOCKGE_STACKS_HOST_PATH` | No (Docker) | `/opt/stacks` | **Host** path to Dockge stacks (mounted read-only at `/mnt/dockge-stacks`) |
 | `DOCKGE_CONFIG_HOST_PATH` | No (Docker) | `/opt/dockge` | **Host** path to Dockge config (mounted read-only at `/mnt/dockge-config`) |
 | `MEDIA_ROOT` | No | `/media/tv` | **Container** path to TV media (set by compose) |
@@ -207,6 +209,10 @@ MEDIA_HOST_MOVIES_PATH=/home/tony/server/movies
 TV_BACKUP_HOST_PATH=/mnt/backup-tv
 MOVIE_BACKUP_HOST_PATH=/mnt/backup-movies
 DOCKGE_BACKUP_HOST_PATH=/mnt/backup-dockge
+
+# Optional Kodi/SMB backup destinations (host-mounted CIFS shares, e.g. /media/tony/koditv)
+KODI_TV_HOST_PATH=/mnt/kodi-tv
+KODI_MOVIES_HOST_PATH=/mnt/kodi-movies
 
 # Dockge backup: host paths to back up (read-only in the container)
 DOCKGE_STACKS_HOST_PATH=/opt/stacks
@@ -508,12 +514,12 @@ docker compose logs -f tvtrac
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/files/roots` | Source (TV/Movies) + backup roots and mount status (`exists`, `mounted`, `empty`) |
-| `GET` | `/api/files/list?root=src-tv\|src-movies\|tv\|movies\|dockge&path=...` | List a directory within a root (dirs + files, breadcrumb) |
+| `GET` | `/api/files/list?root=src-tv\|src-movies\|tv\|movies\|dockge\|kodi-tv\|kodi-movies&path=...` | List a directory within a root (dirs + files, breadcrumb) |
 | `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
 | `DELETE` | `/api/files/delete?root=...&path=...` | Delete a file or directory within a root |
-| `POST` | `/api/files/copy?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Copy (backup) a file/folder into the destination |
-| `POST` | `/api/files/move?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+| `POST` | `/api/files/copy?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge\|kodi-tv\|kodi-movies&dst_path=...` | Copy (backup) a file/folder into the destination |
+| `POST` | `/api/files/move?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge\|kodi-tv\|kodi-movies&dst_path=...` | Move (cut/paste) a file/folder into the destination |
 | `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the Dockge backup drive |
 
 ### TheTVDB debug

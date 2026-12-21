@@ -38,9 +38,17 @@ BACKUP_ROOTS = {
     "tv": Path(settings.tv_backup_root).resolve(),
     "movies": Path(settings.movies_backup_root).resolve(),
     "dockge": Path(settings.dockge_backup_root).resolve(),
+    "kodi-tv": Path(settings.kodi_tv_backup_root).resolve(),
+    "kodi-movies": Path(settings.kodi_movies_backup_root).resolve(),
 }
 
-BACKUP_LABELS = {"tv": "TV backup", "movies": "Movie backup", "dockge": "Dockge backup"}
+BACKUP_LABELS = {
+    "tv": "TV backup",
+    "movies": "Movie backup",
+    "dockge": "Dockge backup",
+    "kodi-tv": "Kodi TV",
+    "kodi-movies": "Kodi Movies",
+}
 
 _lock = threading.Lock()
 _state: dict = {

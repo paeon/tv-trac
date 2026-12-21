@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     tv_backup_root: str = "/mnt/backup-tv"
     movies_backup_root: str = "/mnt/backup-movies"
     dockge_backup_root: str = "/mnt/backup-dockge"
+    kodi_tv_backup_root: str = "/mnt/kodi-tv"
+    kodi_movies_backup_root: str = "/mnt/kodi-movies"
 
     # Dockge backup sources (container paths, mounted via docker-compose)
     dockge_stacks_root: str = "/mnt/dockge-stacks"
