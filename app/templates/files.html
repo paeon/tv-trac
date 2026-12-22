@@ -432,7 +432,8 @@
         }
 
         function onFilter(kind) {
-            paneData[kind].filter = document.getElementById(kind + "-search").value;
+            var searchId = kind === "source" ? "src-search" : "dst-search";
+            paneData[kind].filter = document.getElementById(searchId).value;
             renderEntries(kind);
         }
 
