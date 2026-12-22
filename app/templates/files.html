@@ -218,7 +218,9 @@
             dest: { data: null, filter: "" },
         };
 
-        var BUILTIN_DESTS = [
+        var BUILTIN_ROOTS = [
+            { value: "src-tv", label: "TV library" },
+            { value: "src-movies", label: "Movie library" },
             { value: "tv", label: "TV backup" },
             { value: "movies", label: "Movie backup" },
             { value: "dockge", label: "Dockge backup" },
@@ -270,7 +272,7 @@
                 items.push({ key: dr.key, label: dr.label || dr.key, root: dr.root, status: dr });
             });
 
-            rebuildDestSelect(roots.drives || []);
+            rebuildRootSelects(roots.drives || []);
 
             var mounted = 0, missing = 0, rows = "";
             items.forEach(function (it) {
@@ -295,23 +297,35 @@
             else w.style.display = "none";
         }
 
-        function rebuildDestSelect(drives) {
-            var sel = document.getElementById("dst-root");
-            var current = dstRoot;
-            Array.prototype.forEach.call(sel.querySelectorAll("option.dynamic"), function (o) {
-                sel.removeChild(o);
+        function rebuildRootSelects(drives) {
+            var opts = "";
+            BUILTIN_ROOTS.forEach(function (d) {
+                opts += '<option value="' + esc(d.value) + '">' + esc(d.label) + "</option>";
             });
             (drives || []).forEach(function (dr) {
-                var o = document.createElement("option");
-                o.value = dr.key;
-                o.textContent = dr.label || dr.key;
-                o.className = "dynamic";
-                sel.appendChild(o);
+                opts += '<option value="' + esc(dr.key) + '">' + esc(dr.label || dr.key) + "</option>";
             });
-            sel.value = current;
-            if (sel.value !== current) {
-                sel.value = "tv";
+
+            var srcSel = document.getElementById("src-root");
+            srcSel.innerHTML = opts;
+            srcSel.value = srcRoot;
+            if (srcSel.value !== srcRoot) {
+                srcRoot = "src-tv";
+                srcSel.value = srcRoot;
+                srcRel = "";
+                selectedSrc = "";
+                selectedName = "";
+                paneData.source.data = null;
+                document.getElementById("selected-label").textContent = "";
+                renderPane("source");
+            }
+
+            var dstSel = document.getElementById("dst-root");
+            dstSel.innerHTML = opts;
+            dstSel.value = dstRoot;
+            if (dstSel.value !== dstRoot) {
                 dstRoot = "tv";
+                dstSel.value = dstRoot;
                 dstRel = "";
                 paneData.dest.data = null;
                 renderPane("dest");

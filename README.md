@@ -72,7 +72,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 
 ### Backup & file transfer
 
-- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser lets you browse a media source (TV or Movies) and a chosen backup destination, and copy/move files or folders between them, with live progress and cancellation.
+- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser where both panes can browse any drive (media libraries, backups, or extra drives), so you can copy/move files between any two drives (e.g. backup → Kodi, Kodi → main media), with live progress and cancellation.
 - **Separate backup drives** — three built-in destinations (TV, Movies, Dockge) plus an auto-discovered list of **extra drives**: any subdirectory of a configured parent directory becomes a destination, labelled by its folder name (e.g. `data1`, `koditv`), pointing at that drive's root. Add/remove a drive by mounting it under the parent and restarting.
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Delete** — a 🗑 button on each entry deletes files/folders (e.g. old backups), with confirmation.
@@ -516,8 +516,8 @@ docker compose logs -f tvtrac
 | `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
 | `DELETE` | `/api/files/delete?root=...&path=...` | Delete a file or directory within a root |
-| `POST` | `/api/files/copy?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge\|<drive>&dst_path=...` | Copy (backup) a file/folder into the destination |
-| `POST` | `/api/files/move?src_root=src-tv\|src-movies&src_path=...&dst_root=tv\|movies\|dockge\|<drive>&dst_path=...` | Move (cut/paste) a file/folder into the destination |
+| `POST` | `/api/files/copy?src_root=<root>&src_path=...&dst_root=<root>&dst_path=...` | Copy (backup) a file/folder between any two roots |
+| `POST` | `/api/files/move?src_root=<root>&src_path=...&dst_root=<root>&dst_path=...` | Move (cut/paste) a file/folder between any two roots |
 | `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the Dockge backup drive |
 
 ### TheTVDB debug
