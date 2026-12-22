@@ -123,6 +123,20 @@
         .progress .bar { height: 10px; background: #e9ecef; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; margin-top: 0.3rem; }
         .progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
         .library-link { margin-top: 0.5rem; }
+        .player-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+            display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem;
+        }
+        .player-box {
+            background: #000; border-radius: 8px; overflow: hidden;
+            width: min(94vw, 960px); display: flex; flex-direction: column;
+        }
+        .player-head {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.5rem 0.75rem; color: #fff; font-size: 0.85rem; gap: 1rem;
+        }
+        .player-head .mini-btn { background: #333; color: #fff; }
+        .player-box video { width: 100%; max-height: 80vh; background: #000; display: block; }
         footer { text-align: center; padding: 1.5rem; color: var(--text-muted); }
         footer a { color: var(--text-muted); }
         @media (max-width: 700px) { .panes { flex-direction: column; } }
@@ -211,6 +225,16 @@
             <div class="library-link" id="library-link"></div>
         </div>
     </main>
+
+    <div id="player-overlay" class="player-overlay" style="display:none">
+        <div class="player-box">
+            <div class="player-head">
+                <span id="player-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+                <button class="mini-btn" onclick="closePlayer()">✕ Close</button>
+            </div>
+            <video id="player-video" controls playsinline></video>
+        </div>
+    </div>
 
     <footer>
         TV data provided by <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.
@@ -427,6 +451,10 @@
                     btns += '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>';
                 }
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
+                if (e.type === "file" && isVideo(e.name)) {
+                    var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
+                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + esc(streamUrl) + '\',\'' + esc(e.name) + '\')" title="Play">▶</button>';
+                }
                 if (e.type === "dir") {
                     html +=
                         '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
@@ -458,6 +486,26 @@
             document.getElementById(searchId).value = "";
             onFilter(kind);
             document.getElementById(searchId).focus();
+        }
+
+        function isVideo(name) {
+            return /\.(mkv|mp4|m4v|webm|avi|mov|mpg|mpeg|wmv|flv|ts|m2ts)$/i.test(name);
+        }
+
+        function openPlayer(url, name) {
+            var video = document.getElementById("player-video");
+            document.getElementById("player-title").textContent = name;
+            video.src = url;
+            document.getElementById("player-overlay").style.display = "flex";
+            video.play().catch(function () {});
+        }
+
+        function closePlayer() {
+            var video = document.getElementById("player-video");
+            video.pause();
+            video.removeAttribute("src");
+            video.load();
+            document.getElementById("player-overlay").style.display = "none";
         }
 
         function onDestRootChange() {

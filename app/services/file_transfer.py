@@ -88,6 +88,11 @@ def _resolve(root: Path, relpath: str) -> Path:
     return p
 
 
+def resolve_path(root_key: str, relpath: str) -> Path:
+    """Resolve a root + relative path to an absolute path (used for streaming)."""
+    return _resolve(_root_for(root_key), relpath)
+
+
 # Reference filesystem device: /app/data is bind-mounted from the host's root
 # filesystem, so a root whose device differs lives on a separate (external) drive.
 _DATA_DEV = None

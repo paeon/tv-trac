@@ -3,12 +3,28 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from app.services import file_transfer
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/files", tags=["files"])
+
+_VIDEO_MEDIA_TYPES = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+    ".avi": "video/x-msvideo",
+    ".mov": "video/quicktime",
+    ".mpg": "video/mpeg",
+    ".mpeg": "video/mpeg",
+    ".wmv": "video/x-ms-wmv",
+    ".flv": "video/x-flv",
+    ".ts": "video/mp2t",
+    ".m2ts": "video/mp2t",
+}
 
 
 @router.get("/roots")
@@ -28,6 +44,22 @@ async def list_directory(
         raise HTTPException(status_code=400, detail=str(exc))
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/stream")
+async def stream_file(
+    root: str = Query("src-tv"),
+    path: str = Query(""),
+):
+    """Stream a media file with HTTP range support for in-browser playback."""
+    try:
+        p = file_transfer.resolve_path(root, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail="Not a file")
+    media_type = _VIDEO_MEDIA_TYPES.get(p.suffix.lower(), "application/octet-stream")
+    return FileResponse(p, media_type=media_type)
 
 
 @router.get("/progress")
