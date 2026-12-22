@@ -86,6 +86,14 @@
         .pane h3 { font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
         .pane h3 select { font-size: 0.8rem; padding: 0.1rem 0.3rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); }
         .search { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; margin-bottom: 0.4rem; background: var(--bg); color: var(--text); }
+        .search-wrap { position: relative; margin-bottom: 0.4rem; }
+        .search-wrap .search { margin-bottom: 0; padding-right: 1.7rem; }
+        .search-clear {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; color: var(--text-muted); cursor: pointer;
+            font-size: 0.8rem; padding: 0 2px; display: none;
+        }
+        .search-clear:hover { color: var(--text); }
         .breadcrumb { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; word-break: break-all; }
         .breadcrumb a { color: var(--accent); cursor: pointer; text-decoration: none; }
         .dir-list { max-height: 340px; overflow-y: auto; border-top: 1px solid var(--border); }
@@ -162,7 +170,10 @@
                             <option value="src-movies">Movie library</option>
                         </select>
                     </h3>
-                    <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
+                    <div class="search-wrap">
+                        <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
+                        <button class="search-clear" id="src-search-clear" title="Clear search" onclick="clearFilter('source')">✕</button>
+                    </div>
                     <div class="pane-cap" id="src-cap"></div>
                     <div class="breadcrumb" id="src-breadcrumb">…</div>
                     <div class="dir-list" id="src-list">Loading…</div>
@@ -175,7 +186,10 @@
                             <option value="dockge">Dockge backup</option>
                         </select>
                     </h3>
-                    <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
+                    <div class="search-wrap">
+                        <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
+                        <button class="search-clear" id="dst-search-clear" title="Clear search" onclick="clearFilter('dest')">✕</button>
+                    </div>
                     <div class="pane-cap" id="dst-cap"></div>
                     <div class="breadcrumb" id="dst-breadcrumb">…</div>
                     <div class="dir-list" id="dst-list">Loading…</div>
@@ -433,8 +447,17 @@
 
         function onFilter(kind) {
             var searchId = kind === "source" ? "src-search" : "dst-search";
-            paneData[kind].filter = document.getElementById(searchId).value;
+            var input = document.getElementById(searchId);
+            paneData[kind].filter = input.value;
+            document.getElementById(kind === "source" ? "src-search-clear" : "dst-search-clear").style.display = input.value ? "block" : "none";
             renderEntries(kind);
+        }
+
+        function clearFilter(kind) {
+            var searchId = kind === "source" ? "src-search" : "dst-search";
+            document.getElementById(searchId).value = "";
+            onFilter(kind);
+            document.getElementById(searchId).focus();
         }
 
         function onDestRootChange() {
