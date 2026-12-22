@@ -150,8 +150,6 @@
                             <option value="tv">TV backup</option>
                             <option value="movies">Movie backup</option>
                             <option value="dockge">Dockge backup</option>
-                            <option value="kodi-tv">Kodi TV</option>
-                            <option value="kodi-movies">Kodi Movies</option>
                         </select>
                     </h3>
                     <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
@@ -196,6 +194,12 @@
             dest: { data: null, filter: "" },
         };
 
+        var BUILTIN_DESTS = [
+            { value: "tv", label: "TV backup" },
+            { value: "movies", label: "Movie backup" },
+            { value: "dockge", label: "Dockge backup" },
+        ];
+
         function onLocaleSelect() {}
 
         function esc(s) {
@@ -235,18 +239,53 @@
                 var s = roots.sources[k];
                 html += pill(s.label || k, s.root, s);
             });
+            var dests = [];
             Object.keys(roots.backups || {}).forEach(function (k) {
                 var b = roots.backups[k];
                 var label = b.label || k;
                 html += pill(label, b.root, b);
-                if (k === dstRoot && !b.mounted) {
-                    warn = "⚠ " + label + " is not mounted (drive switched off?).";
-                }
+                dests.push({ key: k, label: label, status: b });
             });
+            (roots.drives || []).forEach(function (dr) {
+                html += pill(dr.label || dr.key, dr.root, dr);
+                dests.push({ key: dr.key, label: dr.label, status: dr });
+            });
+
+            rebuildDestSelect(roots.drives || []);
+
+            for (var i = 0; i < dests.length; i++) {
+                if (dests[i].key === dstRoot && !dests[i].status.mounted) {
+                    warn = "⚠ " + dests[i].label + " is not mounted (drive switched off?).";
+                }
+            }
+
             document.getElementById("status-row").innerHTML = html;
             var w = document.getElementById("warning");
             if (warn) { w.textContent = warn; w.style.display = ""; }
             else w.style.display = "none";
+        }
+
+        function rebuildDestSelect(drives) {
+            var sel = document.getElementById("dst-root");
+            var current = dstRoot;
+            Array.prototype.forEach.call(sel.querySelectorAll("option.dynamic"), function (o) {
+                sel.removeChild(o);
+            });
+            (drives || []).forEach(function (dr) {
+                var o = document.createElement("option");
+                o.value = dr.key;
+                o.textContent = dr.label || dr.key;
+                o.className = "dynamic";
+                sel.appendChild(o);
+            });
+            sel.value = current;
+            if (sel.value !== current) {
+                sel.value = "tv";
+                dstRoot = "tv";
+                dstRel = "";
+                paneData.dest.data = null;
+                renderPane("dest");
+            }
         }
 
         function pill(label, root, r) {

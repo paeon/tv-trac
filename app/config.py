@@ -22,8 +22,11 @@ class Settings(BaseSettings):
     tv_backup_root: str = "/mnt/backup-tv"
     movies_backup_root: str = "/mnt/backup-movies"
     dockge_backup_root: str = "/mnt/backup-dockge"
-    kodi_tv_backup_root: str = "/mnt/kodi-tv"
-    kodi_movies_backup_root: str = "/mnt/kodi-movies"
+
+    # Extra backup drives: a parent directory whose immediate subdirectories
+    # are each treated as a separate, auto-discovered backup drive (labelled by
+    # directory name).
+    extra_drives_root: str = "/mnt/extra-drives"
 
     # Dockge backup sources (container paths, mounted via docker-compose)
     dockge_stacks_root: str = "/mnt/dockge-stacks"

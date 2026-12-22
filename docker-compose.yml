@@ -16,8 +16,7 @@ services:
       - TV_BACKUP_ROOT=/mnt/backup-tv
       - MOVIES_BACKUP_ROOT=/mnt/backup-movies
       - DOCKGE_BACKUP_ROOT=/mnt/backup-dockge
-      - KODI_TV_BACKUP_ROOT=/mnt/kodi-tv
-      - KODI_MOVIES_BACKUP_ROOT=/mnt/kodi-movies
+      - EXTRA_DRIVES_ROOT=/mnt/extra-drives
     volumes:
       - ./data:/app/data
       - ${MEDIA_HOST_TV_PATH:-/media/tv}:/media/tv
@@ -26,8 +25,8 @@ services:
       - ${TV_BACKUP_HOST_PATH:-/mnt/backup-tv}:/mnt/backup-tv
       - ${MOVIE_BACKUP_HOST_PATH:-/mnt/backup-movies}:/mnt/backup-movies
       - ${DOCKGE_BACKUP_HOST_PATH:-/mnt/backup-dockge}:/mnt/backup-dockge
-      - ${KODI_TV_HOST_PATH:-/mnt/kodi-tv}:/mnt/kodi-tv
-      - ${KODI_MOVIES_HOST_PATH:-/mnt/kodi-movies}:/mnt/kodi-movies
+      # Extra backup drives: a parent dir whose subdirs are individual drives
+      - ${EXTRA_DRIVES_HOST_PATH:-/mnt/extra-drives}:/mnt/extra-drives
       # Dockge backup sources (read-only, host paths set in .env)
       - ${DOCKGE_STACKS_HOST_PATH:-/opt/stacks}:/mnt/dockge-stacks:ro
       - ${DOCKGE_CONFIG_HOST_PATH:-/opt/dockge}:/mnt/dockge-config:ro

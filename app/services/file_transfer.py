@@ -33,22 +33,21 @@ SOURCE_ROOTS = {
 
 SOURCE_LABELS = {"src-tv": "TV library", "src-movies": "Movie library"}
 
-# Named backup destinations, each on its own (configurable) drive.
+# Named backup destinations with dedicated behaviour (defaults + Dockge button).
 BACKUP_ROOTS = {
     "tv": Path(settings.tv_backup_root).resolve(),
     "movies": Path(settings.movies_backup_root).resolve(),
     "dockge": Path(settings.dockge_backup_root).resolve(),
-    "kodi-tv": Path(settings.kodi_tv_backup_root).resolve(),
-    "kodi-movies": Path(settings.kodi_movies_backup_root).resolve(),
 }
 
 BACKUP_LABELS = {
     "tv": "TV backup",
     "movies": "Movie backup",
     "dockge": "Dockge backup",
-    "kodi-tv": "Kodi TV",
-    "kodi-movies": "Kodi Movies",
 }
+
+# Extra backup drives: each immediate subdirectory of this parent is one drive.
+EXTRA_DRIVES_ROOT = Path(settings.extra_drives_root).resolve()
 
 _lock = threading.Lock()
 _state: dict = {
@@ -73,6 +72,10 @@ def _root_for(key: str) -> Path:
         return SOURCE_ROOTS[key]
     if key in BACKUP_ROOTS:
         return BACKUP_ROOTS[key]
+    # Extra backup drives are immediate subdirectories of the parent.
+    candidate = (EXTRA_DRIVES_ROOT / key).resolve()
+    if candidate.parent == EXTRA_DRIVES_ROOT and key not in ("", ".", ".."):
+        return candidate
     raise ValueError(f"Unknown root: {key}")
 
 
@@ -141,7 +144,39 @@ def roots_status() -> dict:
         key: {**check(root, separate_fs=True), "label": BACKUP_LABELS[key]}
         for key, root in BACKUP_ROOTS.items()
     }
-    return {"sources": sources, "backups": backups}
+    return {"sources": sources, "backups": backups, "drives": _extra_drives()}
+
+
+def _extra_drives() -> list[dict]:
+    """Enumerate the extra backup drives (immediate subdirectories of the
+    parent). Each is labelled by its directory name and points at the drive
+    root. A drive on a separate filesystem is considered mounted; a plain
+    empty directory on the parent's filesystem means the drive is switched off.
+    """
+    if not EXTRA_DRIVES_ROOT.is_dir():
+        return []
+    drives: list[dict] = []
+    for child in sorted(EXTRA_DRIVES_ROOT.iterdir(), key=lambda c: c.name.lower()):
+        if not child.is_dir() or child.name.startswith("."):
+            continue
+        drives.append(
+            {
+                "key": child.name,
+                "label": child.name,
+                "root": str(child),
+                "exists": True,
+                "mounted": _is_separate_fs(child),
+                "empty": _is_empty(child),
+            }
+        )
+    return drives
+
+
+def _is_empty(path: Path) -> bool:
+    try:
+        return not any(path.iterdir())
+    except OSError:
+        return True
 
 
 def list_dir(root_key: str, relpath: str = "") -> dict:

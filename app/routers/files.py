@@ -19,7 +19,7 @@ async def get_roots():
 
 @router.get("/list")
 async def list_directory(
-    root: str = Query("src-tv", description="'src-tv', 'src-movies', 'tv', 'movies', 'dockge', 'kodi-tv' or 'kodi-movies'"),
+    root: str = Query("src-tv", description="'src-tv', 'src-movies', 'tv', 'movies', 'dockge', or an extra-drive folder name"),
     path: str = Query("", description="Relative path within the root"),
 ):
     try:
