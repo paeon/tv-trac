@@ -76,7 +76,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - **Separate backup drives** — three built-in destinations (TV, Movies, Dockge) plus an auto-discovered list of **extra drives**: any subdirectory of a configured parent directory becomes a destination, labelled by its folder name (e.g. `data1`, `koditv`), pointing at that drive's root. Add/remove a drive by mounting it under the parent and restarting.
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Video preview** — a ▶ button next to video files streams them in a built-in HTML5 player (with seeking), so you can quickly check language, subtitles and quality. Direct-streamed (no transcode): `.mp4` plays everywhere; `.mkv`/`.avi` play in Chrome/Edge/Firefox when the codecs are browser-compatible.
-- **Delete & rename** — a 🗑 button deletes each entry (with confirmation) and a ✏️ button renames files/folders in place.
+- **Delete, rename & new folder** — a 🗑 button deletes each entry (with confirmation), a ✏️ button renames files/folders in place, and a ➕ Folder button creates a new directory in either pane.
 - **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
 - **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the Dockge backup drive (e.g. `dockge-20261220-131234/`).
 - **Mount detection** — the Files page checks whether each drive lives on a separate filesystem (i.e. actually mounted) versus an empty auto-created directory, and reports `mounted`, `mounted (empty)`, or `not mounted`.

@@ -117,6 +117,25 @@ async def rename_path(
         raise HTTPException(status_code=400, detail=f"Could not rename: {exc}")
 
 
+@router.post("/mkdir")
+async def make_directory(
+    root: str = Query("src-tv"),
+    path: str = Query(""),
+    name: str = Query(""),
+):
+    """Create a new directory within a root."""
+    try:
+        return file_transfer.make_directory(root, path, name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except FileExistsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail=f"Could not create folder: {exc}")
+
+
 @router.post("/backup-dockge")
 async def backup_dockge():
     """Snapshot Dockge stacks + config into a timestamped backup directory."""

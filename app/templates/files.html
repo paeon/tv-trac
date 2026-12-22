@@ -184,6 +184,7 @@
                             <option value="src-tv">TV library</option>
                             <option value="src-movies">Movie library</option>
                         </select>
+                        <button class="mini-btn" onclick="mkdirEntry('source')" title="New folder">➕ Folder</button>
                     </h3>
                     <div class="search-wrap">
                         <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
@@ -200,6 +201,7 @@
                             <option value="movies">Movie backup</option>
                             <option value="dockge">Dockge backup</option>
                         </select>
+                        <button class="mini-btn" onclick="mkdirEntry('dest')" title="New folder">➕ Folder</button>
                     </h3>
                     <div class="search-wrap">
                         <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
@@ -687,6 +689,27 @@
                 selectedItems[newRel] = { rel: newRel, name: newName };
                 delete selectedItems[rel];
                 updateSelectedLabel();
+            }
+            renderPane(kind);
+        }
+
+        async function mkdirEntry(kind) {
+            var rootKey = rootKeyFor(kind);
+            var rel = kind === "source" ? srcRel : dstRel;
+            var name = prompt("New folder name:");
+            if (name === null) return;
+            name = name.trim();
+            if (!name) return;
+            try {
+                await api(
+                    "/api/files/mkdir?root=" + encodeURIComponent(rootKey) +
+                    "&path=" + encodeURIComponent(rel) +
+                    "&name=" + encodeURIComponent(name),
+                    { method: "POST" }
+                );
+            } catch (e) {
+                alert("Could not create folder: " + e.message);
+                return;
             }
             renderPane(kind);
         }

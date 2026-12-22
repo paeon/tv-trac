@@ -263,6 +263,25 @@ def rename_path(root_key: str, relpath: str, new_name: str) -> dict:
     return {"status": "renamed", "path": str(dst)}
 
 
+def make_directory(root_key: str, relpath: str, name: str) -> dict:
+    root = _root_for(root_key)
+    parent = _resolve(root, relpath)
+    if not parent.is_dir():
+        raise FileNotFoundError("Parent directory not found")
+
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Folder name is empty")
+    if "/" in name or "\\" in name or name in (".", ".."):
+        raise ValueError("Invalid name")
+
+    target = parent / name
+    if target.exists():
+        raise FileExistsError(f"{name} already exists")
+    target.mkdir(parents=False)
+    return {"status": "created", "path": str(target)}
+
+
 def snapshot() -> dict:
     with _lock:
         return dict(_state)
