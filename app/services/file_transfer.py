@@ -111,6 +111,15 @@ def _is_separate_fs(path: Path) -> bool:
         return False
 
 
+def _disk_usage(path: Path) -> dict | None:
+    """Return total/used/free bytes for the filesystem containing `path`."""
+    try:
+        u = shutil.disk_usage(str(path))
+        return {"total": u.total, "used": u.used, "free": u.free}
+    except OSError:
+        return None
+
+
 def roots_status() -> dict:
     """Report whether each configured root is present, mounted, and non-empty.
 
@@ -134,6 +143,7 @@ def roots_status() -> dict:
             "exists": exists,
             "mounted": mounted,
             "empty": empty,
+            "usage": _disk_usage(root) if mounted else None,
         }
 
     sources = {
@@ -159,14 +169,16 @@ def _extra_drives() -> list[dict]:
     for child in sorted(EXTRA_DRIVES_ROOT.iterdir(), key=lambda c: c.name.lower()):
         if not child.is_dir() or child.name.startswith("."):
             continue
+        mounted = _is_separate_fs(child)
         drives.append(
             {
                 "key": child.name,
                 "label": child.name,
                 "root": str(child),
                 "exists": True,
-                "mounted": _is_separate_fs(child),
+                "mounted": mounted,
                 "empty": _is_empty(child),
+                "usage": _disk_usage(child) if mounted else None,
             }
         )
     return drives
@@ -207,6 +219,7 @@ def list_dir(root_key: str, relpath: str = "") -> dict:
         "rel": rel,
         "parent": parent_rel,
         "entries": entries,
+        "usage": _disk_usage(root),
     }
 
 
@@ -258,18 +271,29 @@ def _reset_state() -> None:
     )
 
 
-def _tick(name: str, size: int) -> None:
-    with _lock:
-        _state["done_files"] += 1
-        _state["done_bytes"] += size
-        _state["current"] = name
-
-
 def _copy_file(src: str, dst: str) -> None:
     if is_cancelled():
         raise TransferCancelled()
-    shutil.copy2(src, dst)
-    _tick(os.path.basename(src), os.path.getsize(src))
+    _copy_stream(src, dst)
+    with _lock:
+        _state["done_files"] += 1
+        _state["current"] = os.path.basename(src)
+
+
+def _copy_stream(src: str, dst: str) -> None:
+    """Copy one file in chunks, updating byte progress per chunk so large files
+    show incremental progress instead of jumping straight to 100%."""
+    with open(src, "rb") as fin, open(dst, "wb") as fout:
+        while True:
+            if is_cancelled():
+                raise TransferCancelled()
+            chunk = fin.read(1024 * 1024)
+            if not chunk:
+                break
+            fout.write(chunk)
+            with _lock:
+                _state["done_bytes"] += len(chunk)
+    shutil.copystat(src, dst)
 
 
 def _count(src: Path) -> tuple[int, int]:

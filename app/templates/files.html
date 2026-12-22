@@ -55,6 +55,28 @@
         .status-pill { font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); }
         .status-pill.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.4); }
         .status-pill.warn { background: rgba(233,69,96,0.1); border-color: var(--accent); color: var(--accent); }
+        .drives-toggle {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+            padding: 0.25rem 0.6rem; font-size: 0.8rem; cursor: pointer; color: var(--text);
+            display: inline-flex; align-items: center; gap: 0.4rem;
+        }
+        .drives-toggle:hover { border-color: var(--accent); }
+        .drives-detail {
+            margin-top: 0.5rem; border: 1px solid var(--border); border-radius: 6px;
+            padding: 0.4rem 0.75rem; font-size: 0.78rem; background: var(--bg);
+        }
+        .drive-row {
+            display: flex; gap: 0.6rem; align-items: baseline; padding: 0.22rem 0;
+            border-bottom: 1px dashed var(--border); flex-wrap: wrap;
+        }
+        .drive-row:last-child { border-bottom: none; }
+        .drive-dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; flex-shrink: 0; }
+        .drive-dot.ok { background: #22c55e; }
+        .drive-dot.warn { background: var(--accent); }
+        .drive-name { font-weight: 600; }
+        .drive-path { color: var(--text-muted); word-break: break-all; }
+        .drive-cap { color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+        .pane-cap { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.4rem; }
         .warning { color: var(--accent); font-size: 0.8rem; margin-bottom: 0.75rem; }
         .panes { display: flex; gap: 1rem; align-items: flex-start; }
         .pane {
@@ -90,7 +112,7 @@
         }
         .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .progress { margin-top: 1rem; font-size: 0.85rem; }
-        .progress .bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 0.25rem; }
+        .progress .bar { height: 10px; background: #e9ecef; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; margin-top: 0.3rem; }
         .progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
         .library-link { margin-top: 0.5rem; }
         footer { text-align: center; padding: 1.5rem; color: var(--text-muted); }
@@ -141,6 +163,7 @@
                         </select>
                     </h3>
                     <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
+                    <div class="pane-cap" id="src-cap"></div>
                     <div class="breadcrumb" id="src-breadcrumb">…</div>
                     <div class="dir-list" id="src-list">Loading…</div>
                 </div>
@@ -153,6 +176,7 @@
                         </select>
                     </h3>
                     <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
+                    <div class="pane-cap" id="dst-cap"></div>
                     <div class="breadcrumb" id="dst-breadcrumb">…</div>
                     <div class="dir-list" id="dst-list">Loading…</div>
                 </div>
@@ -233,33 +257,39 @@
 
         async function loadRoots() {
             var roots = await api("/api/files/roots");
-            var html = "";
-            var warn = "";
+            var items = [];
             Object.keys(roots.sources || {}).forEach(function (k) {
                 var s = roots.sources[k];
-                html += pill(s.label || k, s.root, s);
+                items.push({ key: k, label: s.label || k, root: s.root, status: s });
             });
-            var dests = [];
             Object.keys(roots.backups || {}).forEach(function (k) {
                 var b = roots.backups[k];
-                var label = b.label || k;
-                html += pill(label, b.root, b);
-                dests.push({ key: k, label: label, status: b });
+                items.push({ key: k, label: b.label || k, root: b.root, status: b });
             });
             (roots.drives || []).forEach(function (dr) {
-                html += pill(dr.label || dr.key, dr.root, dr);
-                dests.push({ key: dr.key, label: dr.label, status: dr });
+                items.push({ key: dr.key, label: dr.label || dr.key, root: dr.root, status: dr });
             });
 
             rebuildDestSelect(roots.drives || []);
 
-            for (var i = 0; i < dests.length; i++) {
-                if (dests[i].key === dstRoot && !dests[i].status.mounted) {
-                    warn = "⚠ " + dests[i].label + " is not mounted (drive switched off?).";
+            var mounted = 0, missing = 0, rows = "";
+            items.forEach(function (it) {
+                if (it.status.exists && it.status.mounted) mounted++; else missing++;
+                rows += driveRow(it.label, it.root, it.status);
+            });
+
+            var summary = "💾 " + mounted + " mounted" + (missing ? " · " + missing + " off" : "");
+            document.getElementById("status-row").innerHTML =
+                '<button type="button" class="drives-toggle" onclick="toggleDrives()">' + esc(summary) +
+                ' <span id="drives-chev">▸</span></button>' +
+                '<div class="drives-detail" id="drives-detail" style="display:none">' + rows + '</div>';
+
+            var warn = "";
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].key === dstRoot && !(items[i].status.exists && items[i].status.mounted)) {
+                    warn = "⚠ " + items[i].label + " is not mounted (drive switched off?).";
                 }
             }
-
-            document.getElementById("status-row").innerHTML = html;
             var w = document.getElementById("warning");
             if (warn) { w.textContent = warn; w.style.display = ""; }
             else w.style.display = "none";
@@ -288,13 +318,27 @@
             }
         }
 
-        function pill(label, root, r) {
-            var cls = "ok";
-            var txt = "mounted";
-            if (!r.exists) { cls = "warn"; txt = "not found"; }
-            else if (!r.mounted) { cls = "warn"; txt = "not mounted"; }
-            else if (r.empty) { txt = "mounted (empty)"; }
-            return '<span class="status-pill ' + cls + '">' + label + ": " + esc(root) + " — " + txt + "</span>";
+        function driveRow(label, root, st) {
+            var ok = st.exists && st.mounted;
+            var txt = !st.exists ? "not found" : (!st.mounted ? "not mounted" : (st.empty ? "mounted (empty)" : "mounted"));
+            var cap = "";
+            if (ok && st.usage) {
+                cap = " — " + formatBytes(st.usage.free) + " free of " + formatBytes(st.usage.total);
+            }
+            return '<div class="drive-row">' +
+                '<span class="drive-dot ' + (ok ? "ok" : "warn") + '"></span>' +
+                '<span class="drive-name">' + esc(label) + '</span>' +
+                '<span class="drive-path">' + esc(root) + '</span>' +
+                '<span class="drive-cap">' + txt + cap + '</span>' +
+                '</div>';
+        }
+
+        function toggleDrives() {
+            var d = document.getElementById("drives-detail");
+            var c = document.getElementById("drives-chev");
+            var open = d.style.display !== "none";
+            d.style.display = open ? "none" : "";
+            c.textContent = open ? "▸" : "▾";
         }
 
         async function renderPane(kind) {
@@ -317,10 +361,17 @@
                     });
                 }
                 document.getElementById(crumbId).innerHTML = crumb;
+                var capEl = document.getElementById(kind === "source" ? "src-cap" : "dst-cap");
+                if (data.usage) {
+                    capEl.textContent = formatBytes(data.usage.free) + " free of " + formatBytes(data.usage.total);
+                } else {
+                    capEl.textContent = "";
+                }
                 renderEntries(kind);
             } catch (e) {
                 listEl.innerHTML = '<div class="entry" style="color:var(--accent)">' + esc(e.message) + "</div>";
                 document.getElementById(crumbId).innerHTML = "";
+                document.getElementById(kind === "source" ? "src-cap" : "dst-cap").textContent = "";
             }
         }
 
