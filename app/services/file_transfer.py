@@ -318,7 +318,8 @@ def _count(src: Path) -> tuple[int, int]:
     return files, total_bytes
 
 
-def _run(src: Path, dst_dir: Path, move: bool) -> None:
+def _transfer_one(src: Path, dst_dir: Path, move: bool) -> None:
+    """Copy (and optionally move) a single file/dir into `dst_dir`."""
     final_dst = dst_dir / src.name
     try:
         if src.is_dir():
@@ -336,11 +337,7 @@ def _run(src: Path, dst_dir: Path, move: bool) -> None:
                 shutil.rmtree(src)
             else:
                 src.unlink()
-        with _lock:
-            _state["status"] = "done"
     except TransferCancelled:
-        with _lock:
-            _state["status"] = "cancelled"
         try:
             if final_dst.exists():
                 if final_dst.is_dir():
@@ -349,6 +346,18 @@ def _run(src: Path, dst_dir: Path, move: bool) -> None:
                     final_dst.unlink()
         except OSError:
             logger.warning("Could not clean up partial destination %s", final_dst)
+        raise
+
+
+def _run(srcs: list[Path], dst_dir: Path, move: bool) -> None:
+    try:
+        for src in srcs:
+            _transfer_one(src, dst_dir, move)
+        with _lock:
+            _state["status"] = "done"
+    except TransferCancelled:
+        with _lock:
+            _state["status"] = "cancelled"
     except Exception as exc:  # surface any failure to the UI
         logger.exception("Transfer failed")
         with _lock:
@@ -359,26 +368,33 @@ def _run(src: Path, dst_dir: Path, move: bool) -> None:
             _state["active"] = False
 
 
-def start_transfer(
+def _start_transfer(
     src_root: str,
-    src_path: str,
+    src_paths: list[str],
     dst_root: str,
     dst_path: str,
     move: bool,
 ) -> dict:
     src_base = _root_for(src_root)
     dst_base = _root_for(dst_root)
-    src = _resolve(src_base, src_path)
     dst_dir = _resolve(dst_base, dst_path)
 
-    if not src.exists():
-        raise FileNotFoundError("Source not found")
     if not dst_dir.is_dir():
         raise FileNotFoundError("Destination directory not found")
-    if src == dst_dir or src in dst_dir.parents or dst_dir in src.parents:
-        raise ValueError("Source and destination overlap")
-    if (dst_dir / src.name).exists():
-        raise FileExistsError(f"{src.name} already exists in the destination")
+
+    srcs: list[Path] = []
+    for rel in src_paths:
+        src = _resolve(src_base, rel)
+        if not src.exists():
+            raise FileNotFoundError(f"Source not found: {rel}")
+        if src == dst_dir or src in dst_dir.parents or dst_dir in src.parents:
+            raise ValueError(f"Source and destination overlap: {rel}")
+        if (dst_dir / src.name).exists():
+            raise FileExistsError(f"{src.name} already exists in the destination")
+        srcs.append(src)
+
+    if not srcs:
+        raise ValueError("No source selected")
 
     with _lock:
         if _state["active"]:
@@ -387,14 +403,20 @@ def start_transfer(
         _state["active"] = True
         _state["operation"] = "move" if move else "copy"
         _state["status"] = "running"
-        _state["current"] = str(src)
+        _state["current"] = str(srcs[0])
 
-    total_files, total_bytes = _count(src)
+    total_files = 0
+    total_bytes = 0
+    for src in srcs:
+        files, bytes_ = _count(src)
+        total_files += files
+        total_bytes += bytes_
+
     with _lock:
         _state["total_files"] = total_files
         _state["total_bytes"] = total_bytes
 
-    threading.Thread(target=_run, args=(src, dst_dir, move), daemon=True).start()
+    threading.Thread(target=_run, args=(srcs, dst_dir, move), daemon=True).start()
 
     return {
         "status": "started",
@@ -402,6 +424,28 @@ def start_transfer(
         "total_files": total_files,
         "total_bytes": total_bytes,
     }
+
+
+def start_transfer(
+    src_root: str,
+    src_path: str,
+    dst_root: str,
+    dst_path: str,
+    move: bool,
+) -> dict:
+    """Start a single-item transfer (kept for backward compatibility)."""
+    return _start_transfer(src_root, [src_path], dst_root, dst_path, move)
+
+
+def start_transfer_many(
+    src_root: str,
+    src_paths: list[str],
+    dst_root: str,
+    dst_path: str,
+    move: bool,
+) -> dict:
+    """Start a multi-item transfer."""
+    return _start_transfer(src_root, src_paths, dst_root, dst_path, move)
 
 
 def _run_dockge_backup(dest_root: Path) -> None:

@@ -106,6 +106,7 @@
         .entry.dir .name { color: var(--accent); }
         .entry .meta { color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; }
         .entry.selected { background: rgba(233,69,96,0.08); }
+        .sel-check { flex-shrink: 0; width: 14px; height: 14px; cursor: pointer; accent-color: var(--accent); }
         .entry .entry-btns { display: flex; gap: 0.3rem; flex-shrink: 0; }
         .mini-btn {
             background: var(--border); color: var(--text); border: none; border-radius: 4px;
@@ -245,8 +246,7 @@
         var srcRoot = "src-tv";
         var dstRoot = "tv";
         var dstRel = "";
-        var selectedSrc = "";
-        var selectedName = "";
+        var selectedItems = {};
         var lastSourceName = "";
         var pollTimer = null;
         var libShows = null;
@@ -351,10 +351,9 @@
                 srcRoot = "src-tv";
                 srcSel.value = srcRoot;
                 srcRel = "";
-                selectedSrc = "";
-                selectedName = "";
+                selectedItems = {};
                 paneData.source.data = null;
-                document.getElementById("selected-label").textContent = "";
+                updateSelectedLabel();
                 renderPane("source");
             }
 
@@ -445,11 +444,13 @@
             }
             entries.forEach(function (e) {
                 var childRel = data.rel ? data.rel + "/" + e.name : e.name;
-                var isSelected = kind === "source" && selectedSrc === childRel;
-                var btns = "";
+                var isSelected = kind === "source" && !!selectedItems[childRel];
+                var check = "";
                 if (kind === "source") {
-                    btns += '<button class="mini-btn" onclick="selectSrc(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')">Select</button>';
+                    check = '<input type="checkbox" class="sel-check"' + (isSelected ? " checked" : "") +
+                        ' onclick="toggleSelect(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\', this)" title="Select" />';
                 }
+                var btns = "";
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
@@ -458,12 +459,14 @@
                 if (e.type === "dir") {
                     html +=
                         '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
+                        check +
                         '<span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
                         '<span class="entry-btns">' + btns + "</span>" +
                         "</div>";
                 } else {
                     html +=
                         '<div class="entry' + (isSelected ? " selected" : "") + '">' +
+                        check +
                         '<span class="name">📄 ' + esc(e.name) + "</span>" +
                         '<span class="meta">' + formatBytes(e.size) + "</span>" +
                         '<span class="entry-btns">' + btns + "</span>" +
@@ -519,10 +522,9 @@
         function onSrcRootChange() {
             srcRoot = document.getElementById("src-root").value;
             srcRel = "";
-            selectedSrc = "";
-            selectedName = "";
+            selectedItems = {};
             paneData.source.data = null;
-            document.getElementById("selected-label").textContent = "";
+            updateSelectedLabel();
             renderPane("source");
             loadRoots();
         }
@@ -533,30 +535,55 @@
             renderPane(kind);
         }
 
-        function selectSrc(rel, name) {
-            selectedSrc = rel;
-            selectedName = name;
-            document.getElementById("selected-label").textContent = "Selected: " + name;
+        function toggleSelect(rel, name, checkbox) {
+            if (checkbox.checked) {
+                selectedItems[rel] = { rel: rel, name: name };
+            } else {
+                delete selectedItems[rel];
+            }
+            updateSelectedLabel();
+        }
+
+        function updateSelectedLabel() {
+            var n = Object.keys(selectedItems).length;
+            var el = document.getElementById("selected-label");
+            if (n === 0) { el.innerHTML = ""; return; }
+            el.innerHTML = "Selected: " + n + " item" + (n > 1 ? "s" : "") +
+                ' <button class="mini-btn" onclick="clearSelection()">✕ Clear</button>';
+        }
+
+        function clearSelection() {
+            selectedItems = {};
+            updateSelectedLabel();
             renderPane("source");
         }
 
         async function startTransfer(move) {
-            if (!selectedSrc) { alert("Select a source file or folder first."); return; }
+            var rels = Object.keys(selectedItems);
+            if (rels.length === 0) { alert("Select one or more files or folders first."); return; }
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-            lastSourceName = selectedName;
+            lastSourceName = rels.length === 1 ? selectedItems[rels[0]].name : "";
             document.getElementById("library-link").innerHTML = "";
-            var url =
-                "/api/files/" + (move ? "move" : "copy") +
-                "?src_root=" + encodeURIComponent(srcRoot) +
-                "&src_path=" + encodeURIComponent(selectedSrc) +
-                "&dst_root=" + encodeURIComponent(dstRoot) +
-                "&dst_path=" + encodeURIComponent(dstRel);
+            var body = {
+                src_root: srcRoot,
+                src_paths: rels,
+                dst_root: dstRoot,
+                dst_path: dstRel,
+                move: move,
+            };
             try {
-                await api(url, { method: "POST" });
+                await api("/api/files/transfer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
             } catch (e) {
                 alert("Could not start transfer: " + e.message);
                 return;
             }
+            selectedItems = {};
+            updateSelectedLabel();
+            renderPane("source");
             document.getElementById("progress").style.display = "";
             pollTimer = setInterval(pollProgress, 500);
             pollProgress();
@@ -571,7 +598,11 @@
             if (p.status === "done") {
                 html = "<strong>✓ Done</strong> — " + p.done_files + " file(s), " + formatBytes(p.done_bytes);
                 clearInterval(pollTimer); pollTimer = null;
-                if (p.operation !== "backup" && lastSourceName) renderLibraryLink(lastSourceName);
+                if (p.operation !== "backup") {
+                    renderPane("source");
+                    renderPane("dest");
+                    if (lastSourceName) renderLibraryLink(lastSourceName);
+                }
             } else if (p.status === "cancelled") {
                 html = "<strong style='color:var(--accent)'>Cancelled.</strong>";
                 clearInterval(pollTimer); pollTimer = null;
@@ -625,10 +656,9 @@
                 alert("Could not delete: " + e.message);
                 return;
             }
-            if (kind === "source" && selectedSrc === rel) {
-                selectedSrc = "";
-                selectedName = "";
-                document.getElementById("selected-label").textContent = "";
+            if (kind === "source" && selectedItems[rel]) {
+                delete selectedItems[rel];
+                updateSelectedLabel();
             }
             renderPane(kind);
         }

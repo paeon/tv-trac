@@ -72,7 +72,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 
 ### Backup & file transfer
 
-- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser where both panes can browse any drive (media libraries, backups, or extra drives), so you can copy/move files between any two drives (e.g. backup → Kodi, Kodi → main media), with live progress and cancellation.
+- **Copy (backup) and Move (cut & paste)** — a dual-pane file browser where both panes can browse any drive (media libraries, backups, or extra drives), so you can copy/move files between any two drives (e.g. backup → Kodi, Kodi → main media). Select **multiple files/folders at once** with checkboxes, with live progress and cancellation.
 - **Separate backup drives** — three built-in destinations (TV, Movies, Dockge) plus an auto-discovered list of **extra drives**: any subdirectory of a configured parent directory becomes a destination, labelled by its folder name (e.g. `data1`, `koditv`), pointing at that drive's root. Add/remove a drive by mounting it under the parent and restarting.
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Video preview** — a ▶ button next to video files streams them in a built-in HTML5 player (with seeking), so you can quickly check language, subtitles and quality. Direct-streamed (no transcode): `.mp4` plays everywhere; `.mkv`/`.avi` play in Chrome/Edge/Firefox when the codecs are browser-compatible.

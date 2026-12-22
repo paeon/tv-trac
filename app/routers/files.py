@@ -4,12 +4,21 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from app.services import file_transfer
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/files", tags=["files"])
+
+
+class TransferRequest(BaseModel):
+    src_root: str
+    src_paths: list[str]
+    dst_root: str
+    dst_path: str = ""
+    move: bool = False
 
 _VIDEO_MEDIA_TYPES = {
     ".mp4": "video/mp4",
@@ -116,6 +125,17 @@ async def move_files(
     dst_path: str = Query(""),
 ):
     return _start(src_root, src_path, dst_root, dst_path, move=True)
+
+
+@router.post("/transfer")
+async def transfer_files(req: TransferRequest):
+    """Copy/move multiple source paths in a single background operation."""
+    try:
+        return file_transfer.start_transfer_many(
+            req.src_root, req.src_paths, req.dst_root, req.dst_path, req.move
+        )
+    except (ValueError, FileNotFoundError, FileExistsError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _start(src_root: str, src_path: str, dst_root: str, dst_path: str, move: bool):
