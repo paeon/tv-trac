@@ -453,7 +453,9 @@
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
-                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + esc(streamUrl) + '\',\'' + esc(e.name) + '\')" title="Play">▶</button>';
+                    var previewUrl = "/api/files/preview?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
+                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + esc(streamUrl) + '\',\'' + esc(e.name) + '\')" title="Play directly (no transcoding)">▶</button>';
+                    btns += '<button class="mini-btn" onclick="openPreview(\'' + esc(previewUrl) + '\',\'' + esc(e.name) + '\')" title="Preview (transcodes if needed)">🔁</button>';
                 }
                 if (e.type === "dir") {
                     html +=
@@ -494,15 +496,32 @@
 
         function openPlayer(url, name) {
             var video = document.getElementById("player-video");
+            video.onloadedmetadata = null;
+            video.onerror = null;
             document.getElementById("player-title").textContent = name;
             video.src = url;
             document.getElementById("player-overlay").style.display = "flex";
             video.play().catch(function () {});
         }
 
+        function openPreview(url, name) {
+            var video = document.getElementById("player-video");
+            var title = document.getElementById("player-title");
+            title.textContent = name + " — preparing preview…";
+            document.getElementById("player-overlay").style.display = "flex";
+            video.removeAttribute("src");
+            video.load();
+            video.onloadedmetadata = function () { title.textContent = name; };
+            video.onerror = function () { title.textContent = name + " — preview failed"; };
+            video.src = url;
+            video.play().catch(function () {});
+        }
+
         function closePlayer() {
             var video = document.getElementById("player-video");
             video.pause();
+            video.onloadedmetadata = null;
+            video.onerror = null;
             video.removeAttribute("src");
             video.load();
             document.getElementById("player-overlay").style.display = "none";

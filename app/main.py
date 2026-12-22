@@ -16,6 +16,7 @@ from app.models.group import Group  # noqa: F401 — register model
 from app.models.movie import Movie  # noqa: F401 — register model
 from app.routers import episodes, files, groups, movies, scan, shows, titles, tvdb
 from app.services.images import IMAGE_DIR
+from app.services.preview import PREVIEW_DIR
 
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
 logger = logging.getLogger(__name__)
@@ -46,6 +47,9 @@ app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 # Mount locally-cached posters
 IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/images", StaticFiles(directory=str(IMAGE_DIR)), name="images")
+
+# Ensure the transcoded-preview cache directory exists
+PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # Global exception handler — logs full traceback and returns it for debugging

@@ -3,9 +3,10 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from app.services import file_transfer
+from app.services import file_transfer, preview
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,26 @@ async def stream_file(
         raise HTTPException(status_code=404, detail="Not a file")
     media_type = _VIDEO_MEDIA_TYPES.get(p.suffix.lower(), "application/octet-stream")
     return FileResponse(p, media_type=media_type)
+
+
+@router.get("/preview")
+async def preview_file(
+    root: str = Query("src-tv"),
+    path: str = Query(""),
+):
+    """Serve a guaranteed-playable video preview, transcoding on demand."""
+    try:
+        p = file_transfer.resolve_path(root, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail="Not a file")
+    try:
+        target = await run_in_threadpool(preview.get_or_create, p)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Preview failed: {exc}")
+    media_type = _VIDEO_MEDIA_TYPES.get(target.suffix.lower(), "application/octet-stream")
+    return FileResponse(target, media_type=media_type)
 
 
 @router.get("/progress")

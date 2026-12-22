@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # Local image cache
     image_dir: str = "./data/images"
 
+    # Video preview (transcoded clips are cached here)
+    preview_dir: str = "./data/previews"
+    preview_duration: int = 60
+
     # App
     app_host: str = "0.0.0.0"
     app_port: int = 8000
