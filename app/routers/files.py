@@ -98,6 +98,25 @@ async def delete_path(
         raise HTTPException(status_code=400, detail=f"Could not delete: {exc}")
 
 
+@router.post("/rename")
+async def rename_path(
+    root: str = Query("src-tv"),
+    path: str = Query(""),
+    new_name: str = Query(""),
+):
+    """Rename a file or directory within a root."""
+    try:
+        return file_transfer.rename_path(root, path, new_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except FileExistsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail=f"Could not rename: {exc}")
+
+
 @router.post("/backup-dockge")
 async def backup_dockge():
     """Snapshot Dockge stacks + config into a timestamped backup directory."""

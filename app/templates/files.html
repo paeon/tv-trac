@@ -451,6 +451,7 @@
                         ' onclick="toggleSelect(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\', this)" title="Select" />';
                 }
                 var btns = "";
+                btns += '<button class="mini-btn" onclick="renameEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Rename">✏️</button>';
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
@@ -657,6 +658,33 @@
                 return;
             }
             if (kind === "source" && selectedItems[rel]) {
+                delete selectedItems[rel];
+                updateSelectedLabel();
+            }
+            renderPane(kind);
+        }
+
+        async function renameEntry(kind, rel, name) {
+            var rootKey = rootKeyFor(kind);
+            var newName = prompt("Rename '" + name + "' to:", name);
+            if (newName === null) return;
+            newName = newName.trim();
+            if (!newName || newName === name) return;
+            try {
+                await api(
+                    "/api/files/rename?root=" + encodeURIComponent(rootKey) +
+                    "&path=" + encodeURIComponent(rel) +
+                    "&new_name=" + encodeURIComponent(newName),
+                    { method: "POST" }
+                );
+            } catch (e) {
+                alert("Could not rename: " + e.message);
+                return;
+            }
+            if (kind === "source" && selectedItems[rel]) {
+                var parent = rel.indexOf("/") !== -1 ? rel.slice(0, rel.lastIndexOf("/") + 1) : "";
+                var newRel = parent + newName;
+                selectedItems[newRel] = { rel: newRel, name: newName };
                 delete selectedItems[rel];
                 updateSelectedLabel();
             }

@@ -242,6 +242,27 @@ def delete_path(root_key: str, relpath: str) -> dict:
     return {"status": "deleted", "path": str(p)}
 
 
+def rename_path(root_key: str, relpath: str, new_name: str) -> dict:
+    root = _root_for(root_key)
+    p = _resolve(root, relpath)
+    if p == root:
+        raise ValueError("Cannot rename the root directory")
+    if not p.exists() and not p.is_symlink():
+        raise FileNotFoundError("Path not found")
+
+    new_name = (new_name or "").strip()
+    if not new_name:
+        raise ValueError("New name is empty")
+    if "/" in new_name or "\\" in new_name or new_name in (".", ".."):
+        raise ValueError("Invalid name")
+
+    dst = p.parent / new_name
+    if dst.exists():
+        raise FileExistsError(f"{new_name} already exists")
+    p.rename(dst)
+    return {"status": "renamed", "path": str(dst)}
+
+
 def snapshot() -> dict:
     with _lock:
         return dict(_state)
