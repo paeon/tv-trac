@@ -18,6 +18,8 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - [Using the app](#using-the-app)
 - [Data & storage](#data--storage)
 - [Backup & restore](#backup--restore)
+- [Backing up to a Kodi/SMB share](#backing-up-to-a-kodi--smb-share)
+- [Bringing drives online (helper script)](#bringing-drives-online-helper-script)
 - [Updating](#updating)
 - [Logging](#logging)
 - [API endpoints](#api-endpoints)
@@ -141,6 +143,8 @@ TV:
 
 - TV shows are expected in a `Show Name/Season NN/` structure.
 - Movies are expected in a `Movie Name (Year)/` folder (or directly as files).
+
+> **Tip — most compatible media format:** for the smoothest experience (including the Files-page video preview), prefer **H.264 video + AAC audio in an MP4 container**. `.mp4` with H.264/AAC plays in every browser; `.mkv` with AC3/E-AC3 audio will show picture but no sound in browsers, and HEVC/H.265 video is not universally supported. Kodi/Plex/Emby handle all of these fine — the browser is the picky one.
 
 ---
 
@@ -333,7 +337,7 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 | **Shows** | Search, filter, sort, switch grid/list, mark watched status, add notes, rate, watchlist, hide/unhide, mark ended, open the detail page |
 | **Movies** | Same as shows, but for movies |
 | **Recently Aired Episodes** | Toggle between Recently Aired (default) and Recently Added, filter by "added in" date range, set the list depth (last N), search, sort, hide watched, paginate, and jump to a show/season/episode |
-| **Files** | Browse two drives (source + backup) and copy/move files or folders between them, snapshot the Dockge stacks + config, and watch live progress with cancel |
+| **Files** | Browse any two drives, multi-select files/folders, copy/move, rename, create folders, delete, play videos inline, and snapshot the Dockge stacks + config — all with live progress and cancel |
 | **Show detail** | Poster, overview, IMDb/TVDB links, notes, rating, watchlist/hide/ended/backed-up toggles, first-aired + last-aired/ended + added dates, collapsible seasons, per-episode watched + calendar dates, groups |
 | **Movie detail** | Poster, overview, IMDb/TMDB links, notes, rating, watchlist/hide/backed-up toggles, released + added dates, watched + calendar date, groups |
 
@@ -347,7 +351,7 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 - **Hide a show/movie** — from its detail page ("Hide from listings"). Hidden items still appear when searching under **All**, labelled `hidden`, and can be unhidden from there or the detail page.
 - **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hidden groups are removed from the filter dropdown but their shows/movies remain fully searchable and listed.
 - **Mark as backed up** — on a show/movie detail page, toggle "💾 Mark as backed up" after moving its files to a backup drive; it gets a `💾 backup` badge in listings but stays searchable.
-- **Backup / move files** — open the **📁 Files** page to copy or move files between the source and backup drives, or click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
+- **Backup / move / organise files** — open the **📁 Files** page to copy or move files between any two drives (multi-select supported), rename files/folders, create new folders, delete, and play videos inline; click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
 
 ---
 
@@ -391,6 +395,78 @@ docker compose down
 cp data/tvtrac.db.bak data/tvtrac.db
 docker compose up -d
 ```
+
+---
+
+## Backing up to a Kodi/SMB share
+
+The Files page can copy/move to any drive you mount on the host, including SMB/CIFS shares (e.g. a Kodi box). The recommended approach is to mount the share on the **host** and point an `.env` path at it — do **not** run an SMB client inside the container.
+
+1. Install the client and create a credentials file:
+
+   ```bash
+   sudo apt install -y cifs-utils
+   sudo tee /root/.smbcredentials >/dev/null <<'EOF'
+   username=YOUR_SMB_USER
+   password=YOUR_SMB_PASSWORD
+   EOF
+   sudo chmod 600 /root/.smbcredentials
+   ```
+
+2. Create mount points and add to `/etc/fstab` (use the IP, not the mDNS `.local` name, to avoid boot-time resolution issues):
+
+   ```bash
+   sudo mkdir -p /media/tony/koditv /media/tony/kodimovies
+   sudo nano /etc/fstab
+   ```
+
+   ```
+   //192.168.0.57/koditv      /media/tony/koditv      cifs  credentials=/root/.smbcredentials,uid=1000,gid=1000,iocharset=utf8,vers=3.0,nofail,x-systemd.automount,_netdev  0 0
+   //192.168.0.57/kodimovies   /media/tony/kodimovies   cifs  credentials=/root/.smbcredentials,uid=1000,gid=1000,iocharset=utf8,vers=3.0,nofail,x-systemd.automount,_netdev  0 0
+   ```
+
+3. Mount and verify:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo mount -a
+   ls -la /media/tony/koditv
+   ```
+
+   If mounting fails with `Operation not supported`, test the share with `smbclient -L //192.168.0.57 -U YOUR_SMB_USER` to confirm the share name and protocol, and check that the password in `/root/.smbcredentials` is the **SMB** user's password (not the Pi login password).
+
+4. Point the app at the shares. If `/media/tony` is set as `EXTRA_DRIVES_HOST_PATH`, the shares are auto-discovered as `koditv` / `kodimovies`; otherwise assign them directly:
+
+   ```env
+   EXTRA_DRIVES_HOST_PATH=/media/tony
+   # or:
+   # TV_BACKUP_HOST_PATH=/media/tony/koditv
+   # MOVIE_BACKUP_HOST_PATH=/media/tony/kodimovies
+   ```
+
+   ```bash
+   docker compose down && docker compose up -d --build --force-recreate
+   ```
+
+> `nofail` keeps the Pi booting cleanly when the SMB host is off; `x-systemd.automount` mounts the share lazily on first access. The Files page reports the share as `mounted` or `not mounted`.
+
+---
+
+## Bringing drives online (helper script)
+
+Because the Pi boots cleanly with drives switched off (`nofail`), a removable drive that's powered on **after** boot needs two things: the host must mount it (`sudo mount -a`) **and** the container must be recreated so its bind mounts see it. The helper script `scripts/bring-up.sh` does both in one step.
+
+1. Edit the `MOUNTS` array (and `STACK_DIR`) at the top of `scripts/bring-up.sh` to match your drives.
+2. Run it after powering on your drives:
+
+   ```bash
+   chmod +x scripts/bring-up.sh
+   ./scripts/bring-up.sh
+   ```
+
+It runs `sudo mount -a`, reports which drives are mounted/missing, recreates the container (`docker compose up -d --force-recreate`), waits for the app, and prints the Files-page drive status.
+
+> **Why `--force-recreate`?** Docker bind mounts are captured at container start. If a drive wasn't mounted then, the container keeps seeing an empty directory until it's recreated. Rebuilding (`--build`) is only needed after a code update (`git pull`); remounting drives only needs `--force-recreate`.
 
 ---
 
@@ -514,11 +590,15 @@ docker compose logs -f tvtrac
 |---|---|---|
 | `GET` | `/api/files/roots` | Source (TV/Movies) + backup roots + auto-discovered extra drives, with mount status (`exists`, `mounted`, `empty`) |
 | `GET` | `/api/files/list?root=src-tv\|src-movies\|tv\|movies\|dockge\|<drive>&path=...` | List a directory within a root (dirs + files, breadcrumb); `<drive>` is an extra-drive folder name |
+| `GET` | `/api/files/stream?root=...&path=...` | Stream a media file with HTTP range support for in-browser playback |
 | `GET` | `/api/files/progress` | Live transfer progress (files/bytes done) |
 | `POST` | `/api/files/cancel` | Cancel an in-flight transfer |
 | `DELETE` | `/api/files/delete?root=...&path=...` | Delete a file or directory within a root |
+| `POST` | `/api/files/rename?root=...&path=...&new_name=...` | Rename a file or directory within a root |
+| `POST` | `/api/files/mkdir?root=...&path=...&name=...` | Create a new directory within a root |
 | `POST` | `/api/files/copy?src_root=<root>&src_path=...&dst_root=<root>&dst_path=...` | Copy (backup) a file/folder between any two roots |
 | `POST` | `/api/files/move?src_root=<root>&src_path=...&dst_root=<root>&dst_path=...` | Move (cut/paste) a file/folder between any two roots |
+| `POST` | `/api/files/transfer` | Batch copy/move multiple `src_paths` in one operation (JSON body: `{src_root, src_paths[], dst_root, dst_path, move}`) |
 | `POST` | `/api/files/backup-dockge` | Snapshot Dockge stacks + config into a timestamped folder on the Dockge backup drive |
 
 ### TheTVDB debug
