@@ -104,9 +104,19 @@
         .entry:last-child { border-bottom: none; }
         .entry .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
         .entry.dir .name { color: var(--accent); }
-        .entry .meta { color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; }
+        .entry .meta { width: 80px; text-align: right; color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; flex-shrink: 0; }
         .entry.selected { background: rgba(233,69,96,0.08); }
         .sel-check { flex-shrink: 0; width: 14px; height: 14px; cursor: pointer; accent-color: var(--accent); }
+        .dir-header {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.3rem 0.25rem; font-size: 0.7rem; font-weight: 600;
+            color: var(--text-muted); border-bottom: 1px solid var(--border); user-select: none;
+        }
+        .dir-header .h-spacer { width: 14px; flex-shrink: 0; }
+        .dir-head { cursor: pointer; white-space: nowrap; }
+        .dir-head:hover { color: var(--accent); }
+        .dir-head-name { flex: 1 1 auto; }
+        .dir-head-size { width: 80px; text-align: right; flex-shrink: 0; }
         .entry .entry-btns { display: flex; gap: 0.3rem; flex-shrink: 0; }
         .mini-btn {
             background: var(--border); color: var(--text); border: none; border-radius: 4px;
@@ -185,6 +195,7 @@
                             <option value="src-movies">Movie library</option>
                         </select>
                         <button class="mini-btn" onclick="mkdirEntry('source')" title="New folder">➕ Folder</button>
+                        <button class="mini-btn" onclick="renderPane('source')" title="Refresh">🔄</button>
                     </h3>
                     <div class="search-wrap">
                         <input type="text" id="src-search" class="search" placeholder="Search this folder…" oninput="onFilter('source')" />
@@ -192,6 +203,11 @@
                     </div>
                     <div class="pane-cap" id="src-cap"></div>
                     <div class="breadcrumb" id="src-breadcrumb">…</div>
+                    <div class="dir-header">
+                        <span class="h-spacer"></span>
+                        <span class="dir-head dir-head-name" onclick="cycleSort('source','name')">Name <span id="src-name-arrow"></span></span>
+                        <span class="dir-head dir-head-size" onclick="cycleSort('source','size')">Size <span id="src-size-arrow"></span></span>
+                    </div>
                     <div class="dir-list" id="src-list">Loading…</div>
                 </div>
                 <div class="pane" id="dest-pane">
@@ -202,6 +218,7 @@
                             <option value="dockge">Dockge backup</option>
                         </select>
                         <button class="mini-btn" onclick="mkdirEntry('dest')" title="New folder">➕ Folder</button>
+                        <button class="mini-btn" onclick="renderPane('dest')" title="Refresh">🔄</button>
                     </h3>
                     <div class="search-wrap">
                         <input type="text" id="dst-search" class="search" placeholder="Search this folder…" oninput="onFilter('dest')" />
@@ -209,6 +226,10 @@
                     </div>
                     <div class="pane-cap" id="dst-cap"></div>
                     <div class="breadcrumb" id="dst-breadcrumb">…</div>
+                    <div class="dir-header">
+                        <span class="dir-head dir-head-name" onclick="cycleSort('dest','name')">Name <span id="dst-name-arrow"></span></span>
+                        <span class="dir-head dir-head-size" onclick="cycleSort('dest','size')">Size <span id="dst-size-arrow"></span></span>
+                    </div>
                     <div class="dir-list" id="dst-list">Loading…</div>
                 </div>
             </div>
@@ -256,6 +277,10 @@
         var paneData = {
             source: { data: null, filter: "" },
             dest: { data: null, filter: "" },
+        };
+        var paneSort = {
+            source: { key: "name", dir: "asc" },
+            dest: { key: "name", dir: "asc" },
         };
 
         var BUILTIN_ROOTS = [
@@ -394,6 +419,38 @@
             c.textContent = open ? "▸" : "▾";
         }
 
+        function sortEntries(list, kind) {
+            var s = paneSort[kind];
+            var factor = s.dir === "asc" ? 1 : -1;
+            return list.slice().sort(function (a, b) {
+                if (a.type !== b.type) return a.type === "dir" ? -1 : 1;
+                if (s.key === "size") {
+                    var av = a.type === "file" ? (a.size || 0) : 0;
+                    var bv = b.type === "file" ? (b.size || 0) : 0;
+                    return (av - bv) * factor;
+                }
+                return a.name.toLowerCase().localeCompare(b.name.toLowerCase()) * factor;
+            });
+        }
+
+        function cycleSort(kind, key) {
+            var s = paneSort[kind];
+            if (s.key === key) {
+                s.dir = s.dir === "asc" ? "desc" : "asc";
+            } else {
+                s.key = key;
+                s.dir = "asc";
+            }
+            renderEntries(kind);
+        }
+
+        function updateSortHeaders(kind) {
+            var pre = kind === "source" ? "src" : "dst";
+            var s = paneSort[kind];
+            document.getElementById(pre + "-name-arrow").textContent = s.key === "name" ? (s.dir === "asc" ? "▲" : "▼") : "";
+            document.getElementById(pre + "-size-arrow").textContent = s.key === "size" ? (s.dir === "asc" ? "▲" : "▼") : "";
+        }
+
         async function renderPane(kind) {
             var rootKey = rootKeyFor(kind);
             var rel = kind === "source" ? srcRel : dstRel;
@@ -429,13 +486,14 @@
         }
 
         function renderEntries(kind) {
+            updateSortHeaders(kind);
             var data = paneData[kind].data;
             var listEl = document.getElementById(kind === "source" ? "src-list" : "dst-list");
             if (!data) return;
             var filter = paneData[kind].filter.toLowerCase();
-            var entries = data.entries.filter(function (e) {
+            var entries = sortEntries(data.entries.filter(function (e) {
                 return !filter || e.name.toLowerCase().indexOf(filter) !== -1;
-            });
+            }), kind);
 
             var html = "";
             if (data.parent !== null && data.parent !== undefined && !filter) {
@@ -464,6 +522,7 @@
                         '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
                         check +
                         '<span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
+                        '<span class="meta"></span>' +
                         '<span class="entry-btns">' + btns + "</span>" +
                         "</div>";
                 } else {
