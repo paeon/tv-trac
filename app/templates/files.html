@@ -299,6 +299,19 @@
             return d.innerHTML;
         }
 
+        // Escape a value for embedding inside a single-quoted JS string that
+        // itself sits inside a double-quoted HTML attribute (e.g. onclick).
+        // Handles backslashes, quotes, and HTML metacharacters.
+        function escJs(s) {
+            return String(s == null ? "" : s)
+                .replace(/\\/g, "\\\\")
+                .replace(/'/g, "\\'")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
         function formatBytes(n) {
             if (n == null) return "";
             if (n < 1024) return n + " B";
@@ -467,7 +480,7 @@
                     var acc = "";
                     parts.forEach(function (p) {
                         acc = acc ? acc + "/" + p : p;
-                        crumb += " / <a onclick=\"navigate('" + kind + "','" + esc(acc) + "')\">" + esc(p) + "</a>";
+                        crumb += " / <a onclick=\"navigate('" + kind + "','" + escJs(acc) + "')\">" + esc(p) + "</a>";
                     });
                 }
                 document.getElementById(crumbId).innerHTML = crumb;
@@ -497,7 +510,7 @@
 
             var html = "";
             if (data.parent !== null && data.parent !== undefined && !filter) {
-                html += '<div class="entry dir"><span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(data.parent) + '\')">⬆ ..</span></div>';
+                html += '<div class="entry dir"><span class="name" onclick="navigate(\'' + kind + '\',\'' + escJs(data.parent) + '\')">⬆ ..</span></div>';
             }
             if (entries.length === 0) {
                 html += '<div class="entry" style="color:var(--text-muted)">' + (filter ? "No matches" : "Empty") + "</div>";
@@ -508,20 +521,20 @@
                 var check = "";
                 if (kind === "source") {
                     check = '<input type="checkbox" class="sel-check"' + (isSelected ? " checked" : "") +
-                        ' onclick="toggleSelect(\'' + esc(childRel) + '\',\'' + esc(e.name) + '\', this)" title="Select" />';
+                        ' onclick="toggleSelect(\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\', this)" title="Select" />';
                 }
                 var btns = "";
-                btns += '<button class="mini-btn" onclick="renameEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Rename">✏️</button>';
-                btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + esc(childRel) + '\',\'' + esc(e.name) + '\')" title="Delete">🗑</button>';
+                btns += '<button class="mini-btn" onclick="renameEntry(\'' + kind + '\',\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\')" title="Rename">✏️</button>';
+                btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
-                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + esc(streamUrl) + '\',\'' + esc(e.name) + '\')" title="Play">▶</button>';
+                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + escJs(streamUrl) + '\',\'' + escJs(e.name) + '\')" title="Play">▶</button>';
                 }
                 if (e.type === "dir") {
                     html +=
                         '<div class="entry dir' + (isSelected ? " selected" : "") + '">' +
                         check +
-                        '<span class="name" onclick="navigate(\'' + kind + '\',\'' + esc(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
+                        '<span class="name" onclick="navigate(\'' + kind + '\',\'' + escJs(childRel) + '\')">📁 ' + esc(e.name) + "</span>" +
                         '<span class="meta"></span>' +
                         '<span class="entry-btns">' + btns + "</span>" +
                         "</div>";
