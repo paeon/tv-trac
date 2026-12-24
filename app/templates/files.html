@@ -819,12 +819,16 @@
                 '<a href="' + href + '" style="color:var(--accent);">→ View "' + esc(match.title) + '" detail page</a>';
         }
 
-        // init — honour optional ?src= and ?path= query params (e.g. from
-        // "Mark as backed up" on a show detail page).
+        // init — honour optional ?src=, ?path= and ?select= query params
+        // (e.g. from "Mark as backed up" on a show detail page).
         (function () {
             var params = new URLSearchParams(window.location.search);
             if (params.get("src")) srcRoot = params.get("src");
             if (params.get("path")) srcRel = params.get("path");
+            if (params.get("select")) {
+                var sel = params.get("select");
+                selectedItems[sel] = { rel: sel, name: sel.split("/").pop() };
+            }
         })();
 
         loadRoots().catch(function (e) {
@@ -833,6 +837,7 @@
         });
         renderPane("source");
         renderPane("dest");
+        updateSelectedLabel();
     </script>
 </body>
 </html>

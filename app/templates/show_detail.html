@@ -669,7 +669,7 @@
                     if (resp.ok) {
                         var show = await resp.json();
                         var folder = show.folder || show.title;
-                        window.location.href = '/files?src=src-tv&path=' + encodeURIComponent(folder);
+                        window.location.href = '/files?src=src-tv&select=' + encodeURIComponent(folder);
                     } else {
                         loadDetail();
                     }

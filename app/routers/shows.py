@@ -240,6 +240,10 @@ async def toggle_backed_up(
         group = await _get_or_create_group(db, "Backed Up")
         if not any(g.id == group.id for g in show.groups):
             show.groups.append(group)
+    else:
+        for g in list(show.groups):
+            if g.name == "Backed Up":
+                show.groups.remove(g)
     await db.commit()
 
     # Re-fetch with groups loaded and recompute names for the response.
