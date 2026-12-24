@@ -70,7 +70,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - **Ended flag** — auto-set from TheTVDB's show `status` (and also settable manually). The **Ended** and **Continuing** filters show the count and let you filter by status. Ended shows still have their missing seasons/episodes reported.
 - **Groups** — create your own named groups (e.g. "Harlan Coben", "Mission Impossible"), assign shows and movies to them, and filter the Shows/Movies listings by group.
 - **Smart groups** — create rule-based groups from metadata (TV: Genre, Network, Country, Language, Status, Year; Movies: Genre, Studio, Country, Language, Year). Pick a field and a value (auto-suggested from your library) and the group auto-populates dynamically on every scan.
-- **Backed up marker** — mark a show/movie as backed up (files offloaded to a backup drive). It shows a `💾 backup` badge in listings but stays fully searchable, so you know not to re-download it.
+- **Backed up marker** — mark a show/movie as backed up (files offloaded to a backup drive). Marking a show backed up also adds it to a shared **Backed Up** group (auto-created) and jumps to the Files page with that show's folder pre-selected. It shows a `💾 backup` badge in listings but stays fully searchable, so you know not to re-download it.
 
 ### Backup & file transfer
 
@@ -350,8 +350,8 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 - **Change date/time format** — click the flag button in the header to switch between Default, US, UK, and ISO formats.
 - **Change content width** — click the `← 960px →` button in the header to cycle between Normal, Wide, and Full widths.
 - **Hide a show/movie** — from its detail page ("Hide from listings"). Hidden items still appear when searching under **All**, labelled `hidden`, and can be unhidden from there or the detail page.
-- **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hidden groups are removed from the filter dropdown but their shows/movies remain fully searchable and listed.
-- **Mark as backed up** — on a show/movie detail page, toggle "💾 Mark as backed up" after moving its files to a backup drive; it gets a `💾 backup` badge in listings but stays searchable.
+- **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hiding a group removes it from the filter dropdown **and** hides its member shows/movies from the main grid/list — they still show up when searched (labelled `hidden`).
+- **Mark as backed up** — on a show detail page, toggle "💾 Mark as backed up" after moving its files to a backup drive; it adds the show to the **Backed Up** group and opens the Files page with the show's folder selected, ready to copy/move.
 - **Backup / move / organise files** — open the **📁 Files** page to copy or move files between any two drives (multi-select supported), rename files/folders, create new folders, delete, and play videos inline; click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
 
 ---

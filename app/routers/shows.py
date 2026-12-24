@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import settings
 from app.database import get_db
 from app.models.group import Group
 from app.models.show import Episode, Season, Show
@@ -36,6 +38,31 @@ async def _apply_smart_group_names(shows, db: AsyncSession) -> None:
         manual = [g.name for g in show.groups]
         smart = [g.name for g in smart_groups if show_matches(show, g)]
         show.group_names = manual + smart
+
+
+def _show_folder(show: Show) -> str | None:
+    """Derive the show's folder name (relative to the TV media root) from its
+    episodes' file paths. Returns None if no path is known."""
+    root = Path(settings.media_root).resolve()
+    for season in show.seasons:
+        for ep in season.episodes:
+            if ep.file_path:
+                try:
+                    rel = Path(ep.file_path).resolve().relative_to(root)
+                except (ValueError, OSError):
+                    continue
+                return rel.parts[0] if rel.parts else None
+    return None
+
+
+async def _get_or_create_group(db: AsyncSession, name: str) -> Group:
+    result = await db.execute(select(Group).where(Group.name == name))
+    group = result.scalar_one_or_none()
+    if not group:
+        group = Group(name=name, kind="manual")
+        db.add(group)
+        await db.flush()
+    return group
 
 # ── Shows ────────────────────────────────────────────────────────────────────
 
@@ -66,6 +93,7 @@ async def list_shows(
         )
         show.episode_count = len(episodes)
         show.watched_episode_count = sum(1 for ep in episodes if ep.watched)
+        show.folder = _show_folder(show)
     await _apply_smart_group_names(shows, db)
     return shows
 
@@ -80,6 +108,7 @@ async def get_show(show_id: int, db: AsyncSession = Depends(get_db)):
     show = result.scalar_one_or_none()
     if not show:
         raise HTTPException(status_code=404, detail="Show not found")
+    show.folder = _show_folder(show)
     await _apply_smart_group_names([show], db)
     return show
 
@@ -194,14 +223,31 @@ async def toggle_backed_up(
     backed_up: bool = True,
     db: AsyncSession = Depends(get_db),
 ):
-    """Mark a show as backed up (files offloaded to a backup drive)."""
-    result = await db.execute(select(Show).where(Show.id == show_id))
+    """Mark a show as backed up (files offloaded to a backup drive).
+
+    When marking backed up, also adds the show to a shared "Backed Up" group
+    (created on first use) so backed-up shows can be found/filtered easily.
+    """
+    result = await db.execute(
+        select(Show).options(selectinload(Show.groups)).where(Show.id == show_id)
+    )
     show = result.scalar_one_or_none()
     if not show:
         raise HTTPException(status_code=404, detail="Show not found")
+
     show.backed_up = backed_up
+    if backed_up:
+        group = await _get_or_create_group(db, "Backed Up")
+        if not any(g.id == group.id for g in show.groups):
+            show.groups.append(group)
     await db.commit()
-    await db.refresh(show)
+
+    # Re-fetch with groups loaded and recompute names for the response.
+    result = await db.execute(
+        select(Show).options(selectinload(Show.groups)).where(Show.id == show_id)
+    )
+    show = result.scalar_one()
+    await _apply_smart_group_names([show], db)
     return show
 
 

@@ -662,7 +662,20 @@
 
             async function toggleBackedUp(showId, backedUp) {
                 await fetch('/api/shows/'+showId+'/backed_up?backed_up='+backedUp, {method:'PATCH'});
-                loadDetail();
+                if (backedUp) {
+                    // Jump to the Files page with the show's folder pre-selected
+                    // so the user can pick a backup destination.
+                    var resp = await fetch('/api/shows/' + showId);
+                    if (resp.ok) {
+                        var show = await resp.json();
+                        var folder = show.folder || show.title;
+                        window.location.href = '/files?src=src-tv&path=' + encodeURIComponent(folder);
+                    } else {
+                        loadDetail();
+                    }
+                } else {
+                    loadDetail();
+                }
             }
 
             function clearFiltersAndBack() {

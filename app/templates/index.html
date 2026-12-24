@@ -912,6 +912,23 @@
             var allShows = [],
                 allMovies = [],
                 allGroups = [];
+            var hiddenGroupNames = {};
+
+            function refreshHiddenGroupNames() {
+                hiddenGroupNames = {};
+                (allGroups || []).forEach(function (g) {
+                    if (g.hidden) hiddenGroupNames[g.name] = true;
+                });
+            }
+
+            function isShowHidden(s) {
+                if (s.hidden) return true;
+                var names = s.group_names || [];
+                for (var i = 0; i < names.length; i++) {
+                    if (hiddenGroupNames[names[i]]) return true;
+                }
+                return false;
+            }
 
             async function apiFetch(url, opts) {
                 var resp = await fetch(url, opts);
@@ -932,6 +949,7 @@
                 } catch (e) {
                     allGroups = [];
                 }
+                refreshHiddenGroupNames();
                 populateGroupFilters();
             }
 
@@ -1244,7 +1262,7 @@
                 pop.id = "manage-groups-popover";
                 var html =
                     '<div style="font-size:0.8rem;margin-bottom:0.25rem;font-weight:600;">Group visibility</div>' +
-                    '<div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.4rem;">Hidden groups stay searchable but are removed from the group filter.</div>';
+                    '<div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.4rem;">Hidden groups are removed from the group filter and their shows/movies are hidden from listings (but still show up when searched).</div>';
                 if (allGroups.length === 0) {
                     html +=
                         '<div style="font-size:0.75rem;color:var(--text-muted);">No groups yet.</div>';
@@ -1589,7 +1607,7 @@
             function updateShowFilterCounts() {
                 var counts = {
                     all: allShows.filter(function (s) {
-                        return s.hidden !== true;
+                        return !isShowHidden(s);
                     }).length,
                     watched: allShows.filter(function (s) {
                         return s.part_watched === "watched";
@@ -1601,7 +1619,7 @@
                         return s.part_watched === "unwatched";
                     }).length,
                     hidden: allShows.filter(function (s) {
-                        return s.hidden === true;
+                        return isShowHidden(s);
                     }).length,
                     watchlist: allShows.filter(function (s) {
                         return s.watchlist === true;
@@ -1650,7 +1668,7 @@
                     });
                 else if (showFilter === "hidden")
                     filtered = filtered.filter(function (s) {
-                        return s.hidden === true;
+                        return isShowHidden(s);
                     });
                 else if (showFilter === "watchlist")
                     filtered = filtered.filter(function (s) {
@@ -1665,9 +1683,9 @@
                         return s.ended !== true;
                     });
                 else if (!showSearch)
-                    // Default: exclude hidden, unless searching (then surface them)
+                    // Default: exclude hidden (incl. hidden groups), unless searching
                     filtered = filtered.filter(function (s) {
-                        return s.hidden !== true;
+                        return !isShowHidden(s);
                     });
                 // Date range filter (empty placeholder or "all" = no filter)
                 var dateFilter =
@@ -1710,7 +1728,7 @@
                 // Compute counts: total / visible / hidden
                 var totalShows = allShows.length;
                 var visibleShows = allShows.filter(function (s) {
-                    return s.hidden !== true;
+                    return !isShowHidden(s);
                 }).length;
                 var hiddenShows = totalShows - visibleShows;
                 var endedShows = allShows.filter(function (s) {
@@ -1729,7 +1747,7 @@
                     });
                 }
                 var searchVisible = searchMatches.filter(function (s) {
-                    return s.hidden !== true;
+                    return !isShowHidden(s);
                 }).length;
                 var searchHidden = searchMatches.length - searchVisible;
                 var searchEnded = searchMatches.filter(function (s) {
@@ -1889,7 +1907,7 @@
                             (s.watchlist
                                 ? ' <span style="background:#f1c40f;color:#000;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="On Watchlist">WL</span>'
                                 : "") +
-                            (s.hidden
+                            (isShowHidden(s)
                                 ? ' <span style="background:#e0e4e8;color:#5b6472;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Hidden from listings">hidden</span>'
                                 : "") +
                             (s.ended
@@ -1968,7 +1986,7 @@
                             (s.watchlist
                                 ? ' <span style="background:#f1c40f;color:#000;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="On Watchlist">WL</span>'
                                 : "") +
-                            (s.hidden
+                            (isShowHidden(s)
                                 ? ' <span style="background:#e0e4e8;color:#5b6472;font-size:0.6rem;padding:0 0.3rem;border-radius:3px;font-weight:bold;vertical-align:middle;" title="Hidden from listings">hidden</span>'
                                 : "") +
                             (s.ended

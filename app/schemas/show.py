@@ -95,6 +95,7 @@ class ShowOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     group_names: list[str] = []
+    folder: str | None = None
     # Computed aggregates (populated by the list endpoint)
     season_count: int = 0
     watched_season_count: int = 0

@@ -819,7 +819,14 @@
                 '<a href="' + href + '" style="color:var(--accent);">→ View "' + esc(match.title) + '" detail page</a>';
         }
 
-        // init
+        // init — honour optional ?src= and ?path= query params (e.g. from
+        // "Mark as backed up" on a show detail page).
+        (function () {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get("src")) srcRoot = params.get("src");
+            if (params.get("path")) srcRel = params.get("path");
+        })();
+
         loadRoots().catch(function (e) {
             document.getElementById("status-row").innerHTML =
                 '<span class="status-pill warn">Failed to load roots: ' + esc(e.message) + "</span>";
