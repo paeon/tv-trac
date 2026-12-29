@@ -819,6 +819,14 @@
                 '<a href="' + href + '" style="color:var(--accent);">→ View "' + esc(match.title) + '" detail page</a>';
         }
 
+        function scrollToSelected() {
+            var listEl = document.getElementById("src-list");
+            var sel = listEl.querySelector(".entry.selected");
+            if (sel) {
+                sel.scrollIntoView({ block: "center", behavior: "smooth" });
+            }
+        }
+
         // init — honour optional ?src=, ?path= and ?select= query params
         // (e.g. from "Mark as backed up" on a show detail page).
         (function () {
@@ -835,7 +843,7 @@
             document.getElementById("status-row").innerHTML =
                 '<span class="status-pill warn">Failed to load roots: ' + esc(e.message) + "</span>";
         });
-        renderPane("source");
+        renderPane("source").then(scrollToSelected);
         renderPane("dest");
         updateSelectedLabel();
     </script>
