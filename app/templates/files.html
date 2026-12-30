@@ -181,7 +181,7 @@
 
     <main>
         <div class="card">
-            <h2>File transfer</h2>
+            <h2>File transfer <span style="background:#e94560;color:#fff;font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:999px;vertical-align:middle;font-weight:bold;">VLC TEST BUILD</span></h2>
             <div id="status-row" class="status-row">
                 <span class="status-pill">Loading…</span>
             </div>
@@ -528,8 +528,6 @@
                 btns += '<button class="mini-btn" onclick="renameEntry(\'' + kind + '\',\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\')" title="Rename">✏️</button>';
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
-                    var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
-                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + escJs(streamUrl) + '\',\'' + escJs(e.name) + '\')" title="Play in browser">▶</button>';
                     btns += '<button class="mini-btn" onclick="playVlc(\'' + kind + '\',\'' + escJs(childRel) + '\')" title="Play in VLC (auto-play)">▶ VLC</button>';
                 }
                 if (e.type === "dir") {
