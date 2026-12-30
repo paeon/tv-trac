@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import logging
+from urllib.parse import quote
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from app.config import settings
 from app.services import file_transfer
 
 logger = logging.getLogger(__name__)
@@ -69,6 +72,39 @@ async def stream_file(
         raise HTTPException(status_code=404, detail="Not a file")
     media_type = _VIDEO_MEDIA_TYPES.get(p.suffix.lower(), "application/octet-stream")
     return FileResponse(p, media_type=media_type)
+
+
+@router.post("/vlc-play")
+async def vlc_play(
+    root: str = Query("src-tv"),
+    path: str = Query(""),
+):
+    """Tell the VLC container to play a file via its HTTP remote interface."""
+    try:
+        p = file_transfer.resolve_path(root, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail="Not a file")
+
+    url = (
+        f"{settings.vlc_http_url}/requests/status.xml"
+        f"?command=in_play&input={quote(str(p))}"
+    )
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                url,
+                auth=("", settings.vlc_password),
+                timeout=15,
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach VLC: {exc}")
+    if resp.status_code >= 400:
+        raise HTTPException(
+            status_code=502, detail=f"VLC error: HTTP {resp.status_code}"
+        )
+    return {"status": "playing", "path": str(p)}
 
 
 @router.get("/progress")

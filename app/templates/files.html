@@ -530,7 +530,7 @@
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
                     btns += '<button class="mini-btn" onclick="openPlayer(\'' + escJs(streamUrl) + '\',\'' + escJs(e.name) + '\')" title="Play in browser">▶</button>';
-                    btns += '<button class="mini-btn" onclick="openVlc()" title="Play in VLC (web player)">▶ VLC</button>';
+                    btns += '<button class="mini-btn" onclick="playVlc(\'' + kind + '\',\'' + escJs(childRel) + '\')" title="Play in VLC (auto-play)">▶ VLC</button>';
                 }
                 if (e.type === "dir") {
                     html +=
@@ -574,6 +574,21 @@
 
         function openVlc() {
             window.open("http://" + window.location.hostname + ":" + VLC_PORT, "_blank");
+        }
+
+        async function playVlc(kind, rel) {
+            var rootKey = rootKeyFor(kind);
+            try {
+                await api(
+                    "/api/files/vlc-play?root=" + encodeURIComponent(rootKey) +
+                    "&path=" + encodeURIComponent(rel),
+                    { method: "POST" }
+                );
+            } catch (e) {
+                alert("Could not play in VLC: " + e.message);
+                return;
+            }
+            openVlc();
         }
 
         function openPlayer(url, name) {

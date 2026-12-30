@@ -79,6 +79,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - **In-folder search** — a search box on each pane filters the listing so you don't have to scroll a long directory.
 - **Refresh & sortable columns** — a 🔄 button re-fetches the current folder, and clickable **Name** / **Size** column headings sort the listing A–Z / Z–A (or by size).
 - **Video preview** — a ▶ button next to video files streams them in a built-in HTML5 player (with seeking), so you can quickly check language, subtitles and quality. Direct-streamed (no transcode): `.mp4` plays everywhere; `.mkv`/`.avi` play in Chrome/Edge/Firefox when the codecs are browser-compatible.
+- **Play in VLC** — a ▶ VLC button next to video files tells a companion [jlesage/vlc](https://github.com/jlesage/docker-vlc) container to play the file, then opens its web player. Because VLC decodes everything server-side (HEVC, AC3/E-AC3/DTS, etc.), this is the reliable fallback for files the browser can't play natively.
 - **Delete, rename & new folder** — a 🗑 button deletes each entry (with confirmation), a ✏️ button renames files/folders in place, and a ➕ Folder button creates a new directory in either pane.
 - **Link back to the detail page** — after a copy/move finishes, the Files page offers a direct link to the matching show/movie detail page (so you can mark it as backed up without searching again).
 - **Dockge backup** — a one-click snapshot of the Dockge `stacks` + `config` directories into a timestamped folder on the Dockge backup drive (e.g. `dockge-20261220-131234/`).

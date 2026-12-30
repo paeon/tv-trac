@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # VLC web player (jlesage/vlc) — used as an alternative player for formats
     # the browser can't decode natively.
     vlc_port: int = 5800
+    # Internal HTTP remote-control interface (used by the backend to auto-play).
+    vlc_http_url: str = "http://vlc:8080"
+    vlc_password: str = "tvtrac"
 
     # Logging
     log_level: str = "INFO"

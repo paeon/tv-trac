@@ -32,9 +32,10 @@ services:
       - ${DOCKGE_CONFIG_HOST_PATH:-/opt/dockge}:/mnt/dockge-config:ro
     restart: unless-stopped
 
-  # VLC media player (web UI) — plays formats the browser can't decode natively.
+  # VLC media player (web UI + HTTP remote) — plays formats the browser can't
+  # decode natively. Built from ./vlc to enable the HTTP control interface.
   vlc:
-    image: jlesage/vlc
+    build: ./vlc
     container_name: tvtrac-vlc
     ports:
       - "5800:5800"
