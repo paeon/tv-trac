@@ -607,6 +607,15 @@
         function navigate(kind, rel) {
             if (kind === "source") srcRel = rel;
             else dstRel = rel;
+            // Clear this pane's search filter when navigating, so the new
+            // folder's contents aren't hidden by the previous search term.
+            var searchId = kind === "source" ? "src-search" : "dst-search";
+            var input = document.getElementById(searchId);
+            if (input && input.value) {
+                input.value = "";
+                paneData[kind].filter = "";
+                document.getElementById(kind === "source" ? "src-search-clear" : "dst-search-clear").style.display = "none";
+            }
             renderPane(kind);
         }
 
