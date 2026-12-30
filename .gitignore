@@ -21,3 +21,6 @@ data/
 .DS_Store
 Thumbs.db
 plan.txt
+
+# VLC web player runtime data
+vlc-config/
