@@ -118,5 +118,5 @@ async def files_page(request: Request):
     """Serve the file transfer page."""
     return templates.TemplateResponse(
         "files.html",
-        {"request": request},
+        {"request": request, "vlc_port": settings.vlc_port},
     )

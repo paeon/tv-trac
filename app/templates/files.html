@@ -282,6 +282,7 @@
             source: { key: "name", dir: "asc" },
             dest: { key: "name", dir: "asc" },
         };
+        var VLC_PORT = {{ vlc_port }};
 
         var BUILTIN_ROOTS = [
             { value: "src-tv", label: "TV library" },
@@ -528,7 +529,8 @@
                 btns += '<button class="mini-btn danger" onclick="deleteEntry(\'' + kind + '\',\'' + escJs(childRel) + '\',\'' + escJs(e.name) + '\')" title="Delete">🗑</button>';
                 if (e.type === "file" && isVideo(e.name)) {
                     var streamUrl = "/api/files/stream?root=" + encodeURIComponent(rootKeyFor(kind)) + "&path=" + encodeURIComponent(childRel);
-                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + escJs(streamUrl) + '\',\'' + escJs(e.name) + '\')" title="Play">▶</button>';
+                    btns += '<button class="mini-btn" onclick="openPlayer(\'' + escJs(streamUrl) + '\',\'' + escJs(e.name) + '\')" title="Play in browser">▶</button>';
+                    btns += '<button class="mini-btn" onclick="openVlc()" title="Play in VLC (web player)">▶ VLC</button>';
                 }
                 if (e.type === "dir") {
                     html +=
@@ -568,6 +570,10 @@
 
         function isVideo(name) {
             return /\.(mkv|mp4|m4v|webm|avi|mov|mpg|mpeg|wmv|flv|ts|m2ts)$/i.test(name);
+        }
+
+        function openVlc() {
+            window.open("http://" + window.location.hostname + ":" + VLC_PORT, "_blank");
         }
 
         function openPlayer(url, name) {

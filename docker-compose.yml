@@ -31,3 +31,23 @@ services:
       - ${DOCKGE_STACKS_HOST_PATH:-/opt/stacks}:/mnt/dockge-stacks:ro
       - ${DOCKGE_CONFIG_HOST_PATH:-/opt/dockge}:/mnt/dockge-config:ro
     restart: unless-stopped
+
+  # VLC media player (web UI) — plays formats the browser can't decode natively.
+  vlc:
+    image: jlesage/vlc
+    container_name: tvtrac-vlc
+    ports:
+      - "5800:5800"
+    environment:
+      - USER_ID=1000
+      - GROUP_ID=1000
+      - KEEP_APP_RUNNING=1
+      - WEB_AUDIO=1
+      - DISPLAY_WIDTH=1280
+      - DISPLAY_HEIGHT=720
+    volumes:
+      # Same media paths as the tvtrac service, mounted read-only.
+      - ${MEDIA_HOST_TV_PATH:-/media/tv}:/media/tv:ro
+      - ${MEDIA_HOST_MOVIES_PATH:-/media/movies}:/media/movies:ro
+      - ./vlc-config:/config
+    restart: unless-stopped

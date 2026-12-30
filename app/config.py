@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
 
+    # VLC web player (jlesage/vlc) — used as an alternative player for formats
+    # the browser can't decode natively.
+    vlc_port: int = 5800
+
     # Logging
     log_level: str = "INFO"
 
