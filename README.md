@@ -16,6 +16,7 @@ It runs as a single Docker container, stores everything in a local SQLite databa
 - [Quick start — Docker](#quick-start--docker)
 - [Setup — Dockge](#setup--dockge)
 - [Using the app](#using-the-app)
+- [Video playback (VLC)](#video-playback-vlc)
 - [Data & storage](#data--storage)
 - [Backup & restore](#backup--restore)
 - [Backing up to a Kodi/SMB share](#backing-up-to-a-kodi--smb-share)
@@ -175,6 +176,8 @@ All settings are read from the `.env` file. Values marked **"set by compose"** a
 | `APP_PORT` | No | `8000` | Bind port |
 | `LOG_LEVEL` | No | `INFO` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `SKIP_RELEASE_FOLDERS` | No | `true` | Skip scene/release-named download folders (and movie folders with no video) during scanning |
+| `VLC_PORT` | No | `5800` | **Host** port for the companion VLC web player (the `vlc` service) |
+| `VLC_PASSWORD` | No | `tvtrac` | Password for VLC's internal HTTP control interface (must match `vlc/startapp.sh`) |
 
 > **Permissions for folder renaming:** `docker-compose.yml` mounts the media libraries read-write and runs the container as `user: "1000:1000"` so the **Fix Titles** feature can rename folders. Make sure this UID/GID matches the owner of your media directories (run `id` on the host). If your media is owned by a different user, change the `user:` line to match, and ensure the `data/` folder is writable by that user (`sudo chown -R <uid>:<gid> data/`).
 
@@ -194,7 +197,7 @@ nano .env     # add your API keys and host media paths
 docker compose up -d --build
 ```
 
-Open `http://localhost:8000`, then click **🔍 Scan**.
+Open `http://localhost:8000`, then click **🔍 Scan**. The companion VLC web player is at `http://localhost:5800` (see [Video playback (VLC)](#video-playback-vlc)).
 
 ### `.env` example
 
@@ -339,7 +342,7 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 | **Shows** | Search, filter, sort, switch grid/list, mark watched status, add notes, rate, watchlist, hide/unhide, mark ended, open the detail page |
 | **Movies** | Same as shows, but for movies |
 | **Recently Aired Episodes** | Toggle between Recently Aired (default) and Recently Added, filter by "added in" date range, set the list depth (last N), search, sort, hide watched, paginate, and jump to a show/season/episode |
-| **Files** | Browse any two drives, multi-select files/folders, copy/move, rename, create folders, delete, play videos inline, and snapshot the Dockge stacks + config — all with live progress and cancel |
+| **Files** | Browse any two drives, multi-select files/folders, copy/move, rename, create folders, delete, play videos in VLC, and snapshot the Dockge stacks + config — all with live progress and cancel |
 | **Show detail** | Poster, overview, IMDb/TVDB links, notes, rating, watchlist/hide/ended/backed-up toggles, first-aired + last-aired/ended + added dates, collapsible seasons, per-episode watched + calendar dates, groups |
 | **Movie detail** | Poster, overview, IMDb/TMDB links, notes, rating, watchlist/hide/backed-up toggles, released + added dates, watched + calendar date, groups |
 
@@ -353,7 +356,20 @@ Then open `http://<host-ip>:8000` and click **🔍 Scan**.
 - **Hide a show/movie** — from its detail page ("Hide from listings"). Hidden items still appear when searching under **All**, labelled `hidden`, and can be unhidden from there or the detail page.
 - **Hide a group** — choose "👁 Manage groups…" from the group filter dropdown (or use the **Hide/Show** button on a group chip on the detail page). Hiding a group removes it from the filter dropdown **and** hides its member shows/movies from the main grid/list — they still show up when searched (labelled `hidden`).
 - **Mark as backed up** — on a show detail page, toggle "💾 Mark as backed up" after moving its files to a backup drive; it adds the show to the **Backed Up** group and opens the Files page with the show's folder pre-checked, ready to copy/move. Un-marking removes it from the group.
-- **Backup / move / organise files** — open the **📁 Files** page to copy or move files between any two drives (multi-select supported), rename files/folders, create new folders, delete, and play videos inline; click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
+- **Backup / move / organise files** — open the **📁 Files** page to copy or move files between any two drives (multi-select supported), rename files/folders, create new folders, delete, and play videos in VLC; click "🗄 Backup Dockge" to snapshot the Dockge stacks + config into a timestamped folder.
+- **Play a video in VLC** — click the **▶ VLC** button next to a video file; VLC (a companion container) opens it in a new tab already playing. Click the player once to allow audio (browser autoplay policy).
+
+---
+
+## Video playback (VLC)
+
+The Files page includes a **▶ VLC** button next to video files. It tells a companion [jlesage/vlc](https://github.com/jlesage/docker-vlc) container to play the file and opens its web player, so **any codec plays** (HEVC, AC3/E-AC3/DTS, etc.) even when the browser can't decode it natively.
+
+- The VLC web player runs at `http://<host>:5800` (published by the `vlc` service).
+- The player opens in a new tab. **Audio stays muted until you click the player once** — this is the browser's autoplay policy (a new tab can't start audio without a user interaction). Click anywhere on the player to unmute, or set the site's **Sound → Allow** permission in your browser to skip the click.
+- **Screen sleep:** the video is decoded and rendered on the server (the Pi), so the server itself shouldn't sleep. If your *viewing* computer (desktop/laptop) goes to sleep mid-playback, use a browser extension such as **"Keep Awake"** (Chrome/Brave/Firefox) to keep the screen on while media is playing — TV-Trac can't request a wake lock for the separate VLC tab.
+
+> The VLC container is a small custom image (`vlc/Dockerfile`) built on top of `jlesage/vlc` to enable VLC's HTTP control interface (used for auto-play). Its runtime data lives in the gitignored `vlc-config/` directory.
 
 ---
 
